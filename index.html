@@ -19,15 +19,36 @@ input[type=checkbox]{display:inline;width:auto;accent-color:#58ebbe}dialog label
  #hint{display:block;font-size:12px;padding:5px}
 }
 @media(max-height:740px){#hint{display:none}}
+
+#guide{width:min(460px,93vw);padding:20px;line-height:1.55}
+#guide h2{color:#ffdc68;margin:0;font:900 24px monospace}
+#guide p{margin:10px 0;color:#f3f1ff}
+#guide kbd{font:bold 16px monospace;color:#85ffdb;border-color:#70699f;white-space:nowrap}
+#guide summary{font-weight:bold;color:#84ffdd;padding:8px 0}
+#guide details{border-top:1px solid #554e85}
+#guide button{background:#53efba;color:#13153d;border-color:#beffe6}
+#help{color:#83ffdf}
+@media(max-width:480px),(max-height:450px){#row{gap:7px}#row button{font-size:clamp(11px,3.2vw,14px);padding:0 5px}}
+@media(max-height:450px) and (max-width:570px){#menu{display:grid;top:66%;gap:9px}#row button,#play{height:36px}}
 </style>
 <div id="sky"></div><canvas id="game"></canvas>
 <div class="panel" id="stats"><svg viewBox="0 0 24 24"><path d="M5 2h14v2h4v7h-3v2h-4v2h-2v4h5v3H5v-3h5v-4H8v-2H4v-2H1V4h4zm0 4H3v3h2v2h2V9H5zm14 0v3h-2v2h2V9h2V6z"/></svg><span id="best"></span></div>
 <nav><button id="touchMode" aria-pressed="false">Touch off</button><button id="pause" aria-label="Pause" hidden>Ⅱ</button><button id="sound" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M2 9h5l6-6v18l-6-6H2zM16 8h2v8h-2zM20 5h2v14h-2z"/></svg></button><button id="settings" aria-label="Settings"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 1h6v3l3 1 2-1 3 5-3 2v3l3 2-3 5-3-2-2 1v3H9v-3l-2-1-3 2-3-5 3-2v-3L1 9l3-5 2 1 3-1zm3 6a5 5 0 1 0 .01 10A5 5 0 0 0 12 7"/></svg></button></nav>
-<section id="menu"><button id="play"><svg viewBox="0 0 24 24"><path d="M4 2h4v3h5v3h5v3h3v3h-3v3h-5v3H8v2H4z"/></svg><span id="label">PLAY</span></button><div id="row"><button id="options">Sheepy · Classic</button><button id="locker">Wool shop</button></div><div id="hint"><kbd>←</kbd> <kbd>→</kbd> Move　 <kbd>Space</kbd> Jump</div></section>
+<section id="menu"><button id="play"><svg viewBox="0 0 24 24"><path d="M4 2h4v3h5v3h5v3h3v3h-3v3h-5v3H8v2H4z"/></svg><span id="label">PLAY</span></button><div id="row"><button id="options">Sheepy · Classic</button><button id="help">How to play</button><button id="locker">Wool shop</button></div><div id="hint"><kbd>←</kbd> <kbd>→</kbd> Move　 <kbd>↑</kbd> Jump · hold to bounce</div></section>
 <aside class="panel" id="chat"><canvas id="face" width="18" height="18"></canvas><div><b>TASIA AI</b><div id="line" aria-live="polite">Bet you can’t reach floor 20, Sheepy!</div></div></aside>
 <div id="touch" hidden><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button><button data-key="Space">JUMP</button></div>
 <div id="ribbon" hidden><span id="biome"></span><div id="meter"><i id="power"></i></div></div><div id="msg"></div>
 <dialog id="hub" class="panel"></dialog>
-<dialog id="prefs"  class="panel"><form method="dialog">SETTINGS<p>Endless climb · New scenery every 20 floors. Run to jump higher. Chain quick landings to multiply points. Ride the gusts at the edges and stay above the bottom! P pauses.</p><label><input id="voice" type="checkbox"> Speak Tasia’s comments</label><label><input id="ghost" type="checkbox"> Race my best ghost</label><label>Tasia commentary URL<input type="url" id="talk" placeholder="https://…"></label><label><input id="quiet" type="checkbox"> Mute music</label><label><input id="calm" type="checkbox"> Reduce motion and particles</label>
+<dialog id="guide" class="panel" aria-labelledby="guideTitle"><form method="dialog">
+<h2 id="guideTitle">How to play</h2>
+<p>Land on higher platforms before the bottom of the screen catches you.</p>
+<p><kbd>↑</kbd> <strong>Jump</strong> · Hold to bounce on landing.<br><kbd>←</kbd> <kbd>→</kbd> <strong>Move</strong> · Steer in midair.<br><kbd>P</kbd> Pause or resume.</p>
+<p>You can also jump with <kbd>Space</kbd> or <kbd>W</kbd> and move with <kbd>A</kbd> <kbd>D</kbd> in solo play.</p>
+<p>Run before jumping to skip floors. Chain quick landings for up to 10× points. Gusts at the edges bounce you back.</p>
+<details><summary>Touch controls</summary><p>Switch Touch on at the top. During play, hold ◀ or ▶ with one finger and tap or hold JUMP with another.</p></details>
+<details><summary>Platforms and pickups</summary><p>Pink springs launch you. Green platforms move, cyan ice slides, orange ledges crumble and purple ones disappear briefly.</p><p>Collect coins for the Wool shop. Grab pizza for a short flight.</p></details>
+<details><summary>Two players on one keyboard</summary><p>Player 1 moves with ← → and jumps with ↑ or Space. Player 2 moves with A D and jumps with W.</p><p>In Rescue, land on a higher platform within four seconds to bring your partner back. In Race, reach floor 50 first or outlast your rival.</p></details>
+<button autofocus>Got it</button></form></dialog>
+<dialog id="prefs"   class="panel"><form method="dialog">SETTINGS<p>Endless climb · New scenery every 20 floors. Run to jump higher. Chain quick landings to multiply points. Ride the gusts at the edges and stay above the bottom! P pauses.</p><label><input id="voice" type="checkbox"> Speak Tasia’s comments</label><label><input id="ghost" type="checkbox"> Race my best ghost</label><label>Tasia commentary URL<input type="url" id="talk" placeholder="https://…"></label><label><input id="quiet" type="checkbox"> Mute music</label><label><input id="calm" type="checkbox"> Reduce motion and particles</label>
 <details><summary>Commentary & photo credits</summary><p>Optional HTTPS endpoint with CORS. POST JSON includes event, floor, score and combo. Return {"comment":"…"} or OpenAI chat choices.</p><p>Ubuntu Wallpapers · © 2016–2025 Canonical Ltd and contributors. Big Dipper and Winter Grand Triangle by mizuno-as, Electric Veins of the Storm by vale1ntin0omf, Bluebells Suspended In Time by mendhak. Original files under <a style="color:#acf" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Weather and tint rendered separately.</p></details><button>Save & close</button></form></dialog>
-<script src="game.js?v=touch1"></script></html>
+<script src="game.js?v=guide1"></script></html>

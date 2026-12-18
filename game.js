@@ -221,7 +221,7 @@ function hub(shop){
  let html='<h2>'+(shop?'Wool shop · '+gear.coins:'Choose your climb')+'</h2>'
  if(!shop){
   html+=pair(['Sheepy','Agi'].map(n=>btn(n,n,n===avatar)).join(''))+pair(Object.keys(tips).map(n=>btn(n,n,n===kind)).join(''))+'<p>'+tips[kind]+'</p>'
-  if(duo())html+='<p>P1 '+avatar+' uses ← → and Space. P2 uses A D and W.</p>'
+  if(duo())html+='<p>P1 '+avatar+' uses ← → and ↑ or Space. P2 uses A D and W.</p>'
   if(kind==='Online')html+='<label>Race service URL<input id="host" type="url" placeholder="https://…/race.php"></label><label>Room code<input id="room" maxlength="24" placeholder="4–24 letters or numbers"></label><p>Joining sends a random player ID, position, score and character to this server. Scores appear on its shared board.</p><p id="onlineStatus"></p>'
   html+='<details><summary>Field guide</summary><p>Green chevrons move. Cyan ice slides. Pink pads spring. Orange ledges break. Purple ledges blink. Catch a golden slice for a protected flight. Hold jump to bounce. Every 20 floors brings a new view and every 100 a world.</p></details>'
  }else{
@@ -504,7 +504,7 @@ for(const id of ['quiet','calm','voice','ghost']){
 $('prefs').onclose=()=>{try{localStorage.skytalk=$('talk').value}catch{}}
 $('sound').onclick=()=>{muted=!muted;music();$('sound').style.opacity=muted?.5:1;$('sound').setAttribute('aria-pressed',String(muted));beep(350,650)}
 function key(k){if(duo()&&['KeyA','KeyD','KeyW'].includes(k))return k;return ({KeyA:'ArrowLeft',KeyD:'ArrowRight',KeyW:'Space',ArrowUp:'Space'})[k]||k}
-onkeydown=e=>{if($('prefs').open||$('hub').open)return;let k=key(e.code);if(!['KeyA','KeyD','KeyW','Space','ArrowLeft','ArrowRight','Escape','KeyP','Enter'].includes(k))return;if(e.code==='Enter'&&e.target.tagName==='BUTTON')return;e.preventDefault();if(e.repeat)return;if(['Escape','KeyP'].includes(k))return pause();if(k==='Space'||k==='Enter'){if(mode!=='live')return start();buffer=.14}keys.add(k)}
+onkeydown=e=>{if($('prefs').open||$('hub').open||$('guide').open)return;let k=key(e.code);if(!['KeyA','KeyD','KeyW','Space','ArrowLeft','ArrowRight','Escape','KeyP','Enter'].includes(k))return;if(e.code==='Enter'&&e.target.tagName==='BUTTON')return;e.preventDefault();if(e.repeat)return;if(['Escape','KeyP'].includes(k))return pause();if(k==='Space'||k==='Enter'){if(mode!=='live'){start();if(mode==='live'&&k==='Space')keys.add(k);return}buffer=.14}keys.add(k)}
 onkeyup=e=>keys.delete(key(e.code));onblur=()=>{keys.clear();if(mode==='live')pause()}
 for(const b of document.querySelectorAll('[data-key]')){
  b.onpointerdown=e=>{
@@ -515,4 +515,10 @@ for(const b of document.querySelectorAll('[data-key]')){
  }
  b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>releaseTouch(e.pointerId)
  b.oncontextmenu=e=>e.preventDefault()
+}
+
+$('help').onclick=()=>{
+ clearTouch();keys.clear()
+ $('guide').showModal()
+ $('guide').scrollTop=0
 }
