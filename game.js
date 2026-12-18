@@ -546,6 +546,10 @@ function duelTick(dt){
   b.dash=.34;b.attack=2.65-.38*hits-.12*b.type
   if(b.type===2||b.type===0&&hits>0)b.v=260
  }
+ // Patrol away from the previous impact so idle jumping cannot win.
+ if(b.avoid&&b.dir===-b.avoid.side&&(b.x-b.avoid.x)*b.avoid.side<88){
+  b.dir=b.avoid.side;b.dash=.19
+ }
  if(b.attack>.38||b.dash>0){
   b.x+=b.dir*dt*(b.dash>0?324+hits*34:94+hits*43+b.type*8)
   if(Math.abs(b.x)>169){b.dir=-Math.sign(b.x);b.x=-169*b.dir;b.dash=0}
@@ -562,7 +566,7 @@ function duelTick(dt){
   a.v-=1300*dt;a.y=Math.max(0,a.y+a.v*dt);if(!a.y)a.v=0
   if(b.cool>0||Math.abs(a.x-b.x)>36)continue
   if(a.v<0&&old>=oldTop&&a.y<=b.y+56&&Math.abs(a.x-b.x)<=31){
-   award(26);a.v=585;a.y=b.y+56;b.hp--;b.cool=.65;b.dir=b.x>0?-1:1;b.dash=.36;b.attack=1.65
+   award(26);a.v=585;a.y=b.y+56;b.hp--;b.cool=.65;b.dir=b.x>0?-1:1;b.avoid={x:a.x,side:b.dir};b.dash=.36;b.attack=1.65
    beep(510,1450,.23)
    if(!b.hp)return endDuel()
   }else if(a.guard<=0&&a.y<b.y+48&&a.y+31>b.y){
