@@ -183,7 +183,7 @@ function drawAgi(t,run,air,rise){
  if(gear.cape)art(['...kmmmmk','..kmmmtk','.kmmttk','kttttk','kkkkk'],-11,-12+sway)
  // Ponytail lifts behind her on takeoff and fans upward on descent.
  const lift=air?(rise?2:6):run?3:0
- if(styleFor(avatar).hair===1||(!styleFor(avatar).hair&&['Agi','Missy'].includes(avatar)))for(let i=8;i>=0;i--){
+ if(styleFor(avatar).hair===1||(!styleFor(avatar).hair&&['Agi','Missy','Sasa'].includes(avatar)))for(let i=8;i>=0;i--){
   const dx=-8-Math.round(Math.sin(i*.32)*3+i*(run||air?.65:.12)+sway*i/9)
   const dy=-25+i-Math.round(lift*i/8)
   art(i>6?['khjk','khk']:['khjjjk','khhojk','khhhk'],dx,dy)
@@ -348,9 +348,9 @@ async function syncRace(action='tick'){
  }catch{if(id===serial&&mode==='live')finish('Disconnected')}
  finally{busy=false}
 }
-const roster=['Sheepy','Agi','Tasia','Claus','Marty Mouse','Rex','Missy','Maddy','Angel','Tom']
-const skins=['#f45176','#56e6ce','#b08aff','#518aff','#ffab48','#79df65','#ff7eca','#ef476f','#92caff','#ffd344']
-const hair=['#fff','#b64734','#7661c6','#704034','#805777','#328458','#4b2d62','#c35935','#ffcd70','#543239']
+const roster=['Sheepy','Agi','Tasia','Claus','Marty Mouse','Rex','Missy','Maddy','Angel','Tom','Sasa','Annita','Josie']
+const skins=['#f45176','#56e6ce','#b08aff','#518aff','#ffab48','#79df65','#ff7eca','#ef476f','#92caff','#ffd344','#40d4ff','#ff875b','#a5ef59']
+const hair=['#fff','#b64734','#7661c6','#704034','#805777','#328458','#4b2d62','#c35935','#ffcd70','#543239','#173d71','#8c3537','#51348c']
 const looks=['Original','Ponytail','Short','Braids'],suits=['Classic','Star','Stripes','Jacket']
 gear.stats??={jumps:0,climb:0,time:0,peak:0,combo:0,runs:0,bosses:0,rooms:0,rescues:0}
 const stats=gear.stats
@@ -359,8 +359,10 @@ gear.styles??={};gear.played??=[]
 if(!roster.includes(avatar))avatar='Sheepy'
 const mate=()=>roster.includes(gear.mate)&&gear.mate!==avatar?gear.mate:avatar==='Agi'?'Sheepy':'Agi'
 const styleFor=n=>gear.styles[n]??={hair:0,suit:0,color:roster.indexOf(n)}
-const goals=['Land on a higher ledge','Chain five landings','Reach floor 50','Collect a pizza','Rescue your partner','Reach floor 100','Clear the daily challenge','Open a daily box','Find a treasure room','Enter a secret portal','Collect the rare gem','Escape a boss','Feed giant Tasia','Use a shield','Perform a double jump','Launch with rocket boots','Attract wool with a magnet','Carry a friend','Launch together','Hug at a checkpoint','Jump 100 times','Play all ten heroes','Reach a 10× combo','Reach floor 200','Unlock a friendship dance','Climb 1,000 floors in total']
+const goals=['Land on a higher ledge','Chain five landings','Reach floor 50','Collect a pizza','Rescue your partner','Reach floor 100','Clear the daily challenge','Open a daily box','Find a treasure room','Enter a secret portal','Collect the rare gem','Win a duel or escape Tasia','Feed giant Tasia','Use a shield','Perform a double jump','Launch with rocket boots','Attract wool with a magnet','Carry a friend','Launch together','Hug at a checkpoint','Jump 100 times','Play all 13 heroes','Reach a 10× combo','Reach floor 200','Unlock a friendship dance','Climb 1,000 floors in total']
 badges.push('Surprise!','Treasure hunter','Through the veil','Gem keeper','Chase champion','Pizza delivery','Second chance','Air step','Liftoff','Wool magnet','Piggyback','Twin comets','Warm welcome','Centurion','Full house','Perfect chain','Storm rider','Dance partners','Mile high')
+badges.push('Head over heels')
+goals.push('Bounce off a boss’s head')
 const heroHead={
  Tasia:['.......mm','.......kk','..kkkkkkkkkkk','.kllbbbbbbbblk','kmbkkkkkkkkkbmk','kmbkmmmmmmmkbmk','kmbkvmmvmmvkbmk','kmbkvmmvmmvkbmk','klbkppvvvppkblk','.kbkkkmmmkkkbk','..kkkkkkkkkkk'],
  'Marty Mouse':['.kkkk.....kkkk','ksssskk.kkssssk','kspppskkkspppsk','ksppsssssssppsk','.kkssssssssskk','..ksswssswssk','..kskkssskksk','..ksppfffp psk'.replace(' ',''),'..ksffkkkffsk','...kkffpffkk','.....kkkkk'],
@@ -368,7 +370,7 @@ const heroHead={
 }
 function character(t,run,air,rise){
  const id=roster.indexOf(avatar),st=styleFor(avatar),old={...pal}
- pal.j=hair[id];pal.o=['#ffe9a8','#f89964','#d8beff','#c78563','#ddae89','#79df65','#995aad','#ff9860','#fff2c3','#926348'][id]
+ pal.j=hair[id];pal.o=['#ffe9a8','#f89964','#d8beff','#c78563','#ddae89','#79df65','#995aad','#ff9860','#fff2c3','#926348','#57c8f5','#ffae79','#c885ff'][id]
  pal.m=skins[st.color];pal.t='#343059'
  const art=(rows,x,y)=>sprite(g,rows,x,y,1)
  const swing=$('calm').checked?0:Math.round(Math.sin(t*13))
@@ -394,6 +396,9 @@ function character(t,run,air,rise){
    if(avatar==='Missy')art(['k.......k','kpk...kpk','khhh.hhhk'],-4,-22)
    if(avatar==='Maddy')art(['rr.rr','rpppr','.rrr.','..r'],1,-20)
    if(avatar==='Angel')art(['.aaaaaaa.','aa.....aa','.aaaaaaa.'],-4,-24)
+   if(avatar==='Sasa')art(['..w..','.wmw.','wwaww','.wmw.','..w..'],-7,-20)
+   if(avatar==='Annita')art(['.rr.rr.','rppappr','.rrarr.','..r.r..'],0,-20)
+   if(avatar==='Josie')art(['.kk.....kk.','kmmk...kmmk','kmakkkkkamk','.kk.....kk.'],-5,-22)
    if(avatar==='Tom')art(['..kkkkkk','.kmmmmmkk','kmmmaammmkkk','kkkkkkkkkkkk'],-5,-22)
   }
  }
@@ -456,7 +461,7 @@ function resetExpansion(n){
  boss=roomGame=null;pizza=hearts=carry=hug=superTime=gust=friendDance=prizeEnd=0
  pressed=[false,false];powers=[0,1].map(()=>({magnet:0,shield:false,extra:false,boots:0}))
  stats.runs++;if(!gear.played.includes(avatar))gear.played.push(avatar)
- if(gear.played.length===roster.length)award(21)
+ if(roster.every(n=>gear.played.includes(n)))award(21)
  save()
 }
 function itemFor(n){
@@ -510,10 +515,108 @@ function drawBonus(){
  sheep(W/2+r.x*S,sy,S*1.72,clock)
  if(cooperative()){const keep=avatar;avatar=mate();sheep(W/2+r.xx*S,sy,S*1.72,clock);avatar=keep}
 }
+const rivals=[
+ ['Ember Fox','#ff854d',['mk.........km','mmk.......kmm','mpmkkkkkkkmpm','kmmmmmmmmmmmk','kmkkmmmmmkkmk','kmwwkmmmkwwmk','kmwkkmmmkkwmk','kwwwwkkkwwwwk','.kwwwwkwwwwk.','..kkwwwwwkk..']],
+ ['Bramble Beetle','#99ec67',['..kk.....kk..','...k.....k...','.kkmmmmmmmkk.','kmmammkmmammk','kmmmmmkmmmmmk','kkkkkkkkkkkkk','kmbwwbkbwwbmk','kmwkkbkbkkwmk','.kbbbbbbbbbk.','..kkkkkkkkk..']],
+ ['Nightwing','#bb9cff',['kk.........kk','kmkkkkkkkkkmk','kmmmmmbmmmmmk','kmbkkbbbkkbmk','kmawakbkawamk','kmaakkbkkaamk','kbbbbaaabbbbk','.kbbbbabbbbk.','..kbbbbbbbk..','...kkkkkkk...']],
+ ['Crag','#65dafa',['..kkkkkkkkk..','.kmmmmmmmsmk.','kmmkkmmkmmmsk','kmkmmmkmmmkmk','kkkkmmmmmkkkk','krwkkmmmkkrwk','krrrkmmmkrrrk','kmmmmmkmmmmmk','kmmkkkkkkkmmk','.kkkkkkkkkkk.']]
+]
+function duel(n){
+ const unit=x=>({x,y:0,v:0,vx:0,guard:0,buffer:0})
+ const type=(n/100-1)%4
+ return {arena:true,base:n,type,name:rivals[type][0],hp:3,life:3,x:108,y:0,v:0,dir:-1,
+  time:38,cool:0,attack:2,dash:0,actors:cooperative()?[unit(-142),unit(-79)]:[unit(-142)]}
+}
+function endDuel(){
+ const b=boss
+ gear.duels??=[];if(!gear.duels.includes(b.base))gear.duels.push(b.base)
+ boss=null;stats.bosses++;gear.coins+=35;award(11);save()
+ const pad={x:0,y:high*78,n:high,w:400}
+ plats=[pad,...plats.filter(p=>p.n>high)]
+ x=b.actors[0].x;y=cam=pad.y;vx=fly=buffer=carry=superTime=0;vy=830;ground=null;grace=0
+ if(cooperative())Object.assign(partner,{x:b.actors[1].x,y,vy,vx:0,high,down:false,boost:0,ground:null,grace:0})
+ lost=false;pressed=[false,false];message(b.name+' beaten! +35 wool',2)
+}
+function duelTick(dt){
+ const b=boss
+ elapsed+=dt;b.time-=dt;b.cool-=dt;b.attack-=dt;b.dash-=dt
+ if(b.time<=0)return finish('Time up!')
+ const hits=3-b.hp,oldTop=56+b.y
+ if(b.attack<=0){
+  b.dash=.34;b.attack=2.65-.38*hits-.12*b.type
+  if(b.type===2||b.type===0&&hits>0)b.v=260
+ }
+ if(b.attack>.38||b.dash>0){
+  b.x+=b.dir*dt*(b.dash>0?324+hits*34:94+hits*43+b.type*8)
+  if(Math.abs(b.x)>169){b.dir=-Math.sign(b.x);b.x=-169*b.dir;b.dash=0}
+ }
+ b.v-=1100*dt;b.y=Math.max(0,b.y+b.v*dt);if(!b.y)b.v=0
+ for(const [i,a] of b.actors.entries()){
+  let k=i?['KeyA','KeyD','KeyW']:['ArrowLeft','ArrowRight','Space']
+  a.guard-=dt;a.buffer=pressed[i] ? .13 : a.buffer-dt;pressed[i]=false
+  let d=Number(keys.has(k[1]))-Number(keys.has(k[0]))
+  if(a.guard<1.04)a.vx+=(d*275-a.vx)*Math.min(1,dt*15)
+  a.x=Math.max(-195,Math.min(195,a.x+a.vx*dt))
+  if(!a.y&&(a.buffer>0||keys.has(k[2]))){a.v=538;a.buffer=0;stats.jumps++;if(stats.jumps>=100)award(20);beep(330,690)}
+  const old=a.y
+  a.v-=1300*dt;a.y=Math.max(0,a.y+a.v*dt);if(!a.y)a.v=0
+  if(b.cool>0||Math.abs(a.x-b.x)>36)continue
+  if(a.v<0&&old>=oldTop&&a.y<=b.y+56&&Math.abs(a.x-b.x)<=31){
+   award(26);a.v=585;a.y=b.y+56;b.hp--;b.cool=.65;b.dir=b.x>0?-1:1;b.dash=.36;b.attack=1.65
+   beep(510,1450,.23)
+   if(!b.hp)return endDuel()
+  }else if(a.guard<=0&&a.y<b.y+48&&a.y+31>b.y){
+   a.guard=1.26;a.vx=a.x<b.x?-320:320;a.v=312;a.y+=2
+   if(powers[i].shield){powers[i].shield=false;award(13)}else b.life--
+   beep(300,85,.2)
+   if(!b.life)return finish(b.name+' wins!')
+  }
+ }
+}
+function drawDuel(){
+ const b=boss,floor=Math.min(H*.72,base-22*S),cx=W/2,unit=Math.min(W/420,Math.max(0.35,(floor-128)/252))
+ const [name,color,face]=rivals[b.type]
+ g.save();g.fillStyle='#140d3b80';g.fillRect(0,0,W,H)
+ g.translate(cx,floor);g.scale(unit,unit);g.textAlign='center'
+ g.fillStyle='#151337ed';g.fillRect(-182,-252,364,71)
+ g.fillStyle=color;g.font='bold 20px monospace';g.fillText(name+'  '+'◆'.repeat(b.hp)+'◇'.repeat(3-b.hp),0,-228)
+ g.fillStyle='#ffffff';g.font='bold 15px monospace';g.fillText('TEAM '+'♥'.repeat(b.life)+'  ·  '+Math.ceil(b.time)+'s  ·  '+(3-b.hp)+'/3 hits',0,-200)
+ ledge(0,0,420,18,3)
+ g.save();g.translate(b.x,-b.y)
+ if(b.cool>0&&!$('calm').checked)g.globalAlpha=.55
+ const old=pal.m;pal.m=color
+ for(let d of [-1,1])sprite(g,['.kkk.','kmmmk','kkkkk'],d*15-10,-12-(Math.sin(b.x*.09)*d>0?3:0),4)
+ sprite(g,face,-26,-52,4);pal.m=old
+ g.fillStyle=b.cool>0?'#aaa4bd':'#5bfcc2';g.fillRect(-25,-56,50,5)
+ if(b.attack<=.38){g.fillStyle='#ffdc42';g.font='bold 24px monospace';g.fillText(b.dir<0?'← !':'! →',0,-65)}
+ g.restore()
+ const hero=avatar,otherHero=mate()
+ b.actors.forEach((a,i)=>{
+  avatar=i?otherHero:hero;g.globalAlpha=a.guard>0?.55:1
+  sheep(a.x,-a.y,1.8,clock,a.vx<0?-1:1,Math.abs(a.vx)>10,a.y>0,{vx:a.vx,vy:a.v})
+ })
+ avatar=hero;g.restore()
+ hud();$('msg').textContent='';$('chat').hidden=true;$('medal').textContent=elapsed<prizeEnd?prizeToast:''
+ $('buffs').textContent=H<510?'':'Land on the mint strip 3 times · Avoid side hits'
+}
+const bossX=()=>0
+const headY=()=>boss.y+56
+const headRadius=()=>46
+function stomp(q,old,dt){
+ if(!boss||q.vy>=0||q.boost>0)return false
+ const top=headY()
+ if(old<top-boss.speed*dt||q.y>top||Math.abs(q.x-bossX())>headRadius()+6)return false
+ q.y=top;q.vy=940;q.ground=null;q.grace=0
+ if(!q.second){spin=.9;turns=1;buffer=0}
+ boss=null;stats.bosses++;gear.coins+=35
+ award(26);message('Boss bounce! +35 wool',2);beep(370,1400,.28);save()
+ return true
+}
 function bossStart(n){
  let giant=n%500===0
+ if(!giant){boss=duel(n);combo=0;return}
  if(giant&&pizza>=3){pizza-=3;award(12);stats.bosses++;gear.coins+=50;message('Tasia fed! +50 wool',3);friendDance=2;save();return}
- boss={giant,y:high*78-335,goal:n+16,base:n}
+ boss={giant,speed:giant?129:103,y:high*78-335,goal:n+16,base:n}
  message(giant?'Tasia is hungry! Climb!':'Escape the cloud beast!',2)
 }
 function milestoneEvent(old){
@@ -522,7 +625,7 @@ function milestoneEvent(old){
  if(high>=200)award(23)
  if(stats.climb>=1000)award(25)
  if(!adventure())return
- if(boss&&high>=boss.goal){stats.bosses++;boss=null;gear.coins+=25;award(11);message('Escaped! +25 wool');save()}
+ if(boss?.giant&&high>=boss.goal){stats.bosses++;boss=null;gear.coins+=25;award(11);message('Escaped! +25 wool');save()}
  let n=100*Math.floor(high/100)
  if(n>old)bossStart(n)
  else if(!boss&&!roomGame&&Math.floor((old+25)/50)<Math.floor((high+25)/50))enterRoom(false)
@@ -536,11 +639,12 @@ function tickExpansion(dt){
  if(clockSave>4){clockSave=0;save()}
  if(roomGame){bonusTick(dt);return true}
  if(hug>0){hug-=dt;return true}
+ if(boss?.arena){duelTick(dt);return true}
  if(friendDance>0)friendDance-=dt
  if(superTime>0)superTime-=dt
  if(boss){
-  boss.y+=dt*(boss.giant?129:103)
-  if(boss.giant)for(const p of plats)if(p.y<boss.y+20)p.broken=true
+  boss.y+=dt*boss.speed
+  if(boss.giant)for(const p of plats)if(p.y<boss.y+20)p.expire=-1
  }
  gust=adventure()&&high>=30&&elapsed%11>7?Math.min(320,80+high*.75)*(Math.floor(elapsed/11)%2?1:-1):0
  for(const p of powers){p.magnet=Math.max(0,p.magnet-dt);p.boots=Math.max(0,p.boots-dt)}
@@ -565,11 +669,15 @@ function together(){
 }
 function overlay(scr){
  g.save();g.textAlign='center'
- if(boss){
-  let py=Math.min(H-10,scr(boss.y))
-  g.fillStyle='#c6426ac9';g.fillRect(0,py,W,H-py)
-  if(boss.giant){g.save();g.translate(W/2,py+26*S);g.scale(S*5,S*5);sprite(g,heroHead.Tasia,-7,-11,1);g.restore()}
-  else{g.font='56px sans-serif';g.fillText('👾',W/2+Math.sin(elapsed*3)*80,py+12)}
+ if(boss?.giant){
+  let py=scr(boss.y),cx=W/2+bossX()*S,top=scr(headY()),r=headRadius()*S
+  if(py<H){g.fillStyle='#c6426ac9';g.fillRect(0,py,W,H-py)}
+  g.save();g.translate(cx,top);g.scale(S,S)
+  g.scale(6,6);sprite(g,heroHead.Tasia,-7,0,1)
+  g.restore()
+  g.fillStyle='#171434';g.fillRect(cx-r-2,top-2,2*r+4,10*S+4)
+  g.fillStyle='#58efbb';g.fillRect(cx-r,top,2*r,10*S)
+  g.fillStyle='#15364b';g.font='bold '+10*S+'px monospace';g.fillText('↑ BOUNCE ↑',cx,top+9*S)
  }
  if(hug>0||friendDance>0){
   let a=avatar,b=friendDance>0?'Tasia':mate(),cx=W/2,cy=H*.49
@@ -589,7 +697,7 @@ const tracks=[
  [-3,136,[5,6,1,2,3,0,4,7],'sine'],[4,154,[7,4,3,2,0,6,5,1],'triangle']]
 function effectsHUD(){
  const p=powers.map((a,i)=>i&&!duo()?'':[a.shield?'🛡️':'',a.extra?'🪽':'',a.magnet?'🧲'+Math.ceil(a.magnet):'',a.boots?'🚀'+Math.ceil(a.boots):''].join(''))
- const parts=[p[0],p[1]?'P2 '+p[1]:'',cooperative()?'💗 '+hearts+'/3':'',pizza?'🍕 '+pizza:'',gust?(gust>0?'Wind →':'← Wind'):'',boss?(boss.giant?'Tasia':'Beast')+' · Escape F'+boss.goal:'']
+ const parts=[p[0],p[1]?'P2 '+p[1]:'',cooperative()?'💗 '+hearts+'/3':'',pizza?'🍕 '+pizza:'',gust?(gust>0?'Wind →':'← Wind'):'',boss?.giant?'Tasia · Escape F'+boss.goal:'']
  $('buffs').textContent=parts.filter(Boolean).join('  ')
  $('medal').textContent=elapsed<prizeEnd?prizeToast:''
 }
@@ -664,6 +772,7 @@ function newRun(n){
  seed=kind==='Daily'?Number(runDay.replaceAll('-','')):kind==='Online'?raceSeed:271828
  if(n){plats=[{x:0,y:n*78,n,w:310},{x:52,y:(n+1)*78,n:n+1,w:160}];ground=plats[0];y=cam=n*78}
  partner={x:-40,y:n*78,vx:0,vy:0,high:n,ground:plats[0],grace:.09,down:false,boost:0,auto:true}
+ if(adventure()&&n&&n%100===0&&n%500!==0&&!gear.duels?.includes(n))bossStart(n)
  history=[];ghostData=[];personal=0
  if(kind==='Classic'&&!originFloor)try{const old=JSON.parse(localStorage.flightGhost);if(old){ghostData=old.data;personal=old.score}}catch{}
  if(kind==='Online'){nextSync=0;waiting=true;elapsed=0;message('Waiting for rival…',999)}
@@ -736,6 +845,9 @@ function move(q,dt){
  let old=q.y;q.vy-=1360*dt
  if(q.boost>0){q.vy=390;q.boost-=dt}
  q.y+=q.vy*dt
+ // A higher ledge catches the player first.
+ if(boss&&q.vy<0&&q.y<=headY()&&old>=headY()-dt*boss.speed&&
+    !plats.some(p=>!p.off&&!p.broken&&p.y>headY()&&p.y<=old&&Math.abs(q.x-p.x)<p.w/2+10)&&stomp(q,old,dt))return
  for(let i=plats.length-1;i>=0;i--){
   let p=plats[i]
   if(p.item&&!p.off&&!p.broken&&Math.abs(q.x-p.x)<(fx.magnet>0&&p.item===1?260:29)&&Math.abs(q.y-p.y-8)<27){
@@ -767,7 +879,9 @@ function tick(dt){
  if(!lost&&carry!==2){
   let q={x,y,vx,vy,ground,grace,high,boost:fly};move(q,dt);({x,y,vx,vy,ground,grace,boost:fly}=q)
  }
+ if(boss?.arena)return
  if(duo()&&!partner.down&&!raceEnd&&carry!==1){partner.second=true;move(partner,dt)}
+ if(boss?.arena)return
  together();buffer-=dt
  if(kind==='Classic'&&!originFloor&&history.length<18000&&history.length<=elapsed*10)history.push([Math.round(x),Math.round(y)])
  let top=duo()?Math.max(y,partner.y):y
@@ -793,6 +907,7 @@ function draw(){
  title('SHEEPY',H*.226,u);title('SKYBOUND',H*.226+u*8.15,u*.84,true)
  let scale=Math.min(H/150,W/100);ledge(W/2,mid,scale*42,scale*5,5);sheep(W/2,mid,scale,clock)
  }else{
+ if(boss?.arena&&mode==='live'&&hug<=0){drawDuel();return}
  if(roomGame&&mode==='live'){drawBonus();$('chat').hidden=true;$('msg').textContent='';$('buffs').textContent='';$('medal').textContent='';return}
  let scr=a=>base-(a-cam)*S
  for(let p of plats)platform(p,scr);extras(scr)
