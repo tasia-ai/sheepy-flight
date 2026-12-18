@@ -210,7 +210,7 @@ function message(s,t=1.6){notice=s;until=elapsed+t}
 const badges=['First hop','Five in a row','Cloud 50','Pizza pilot','Rescuer','World traveler','Daily finisher']
 function award(i){if(!gear.badges.includes(i)){gear.badges.push(i);prizeToast='★ '+badges[i]+' +5';prizeEnd=elapsed+2.6;gear.coins+=5;message(badges[i]+'  +5 wool');save()}}
 function home(){
- mode='menu';roomGame=boss=null;player='';serial++;keys.clear();raceEnd='';avatar=gear.hero||'Sheepy';stage=-1;world=worlds[0];idle=clock;ui();music()
+ runMate=null;mode='menu';roomGame=boss=null;player='';serial++;keys.clear();raceEnd='';avatar=gear.hero||'Sheepy';stage=-1;world=worlds[0];idle=clock;ui();music()
 }
 avatar=gear.hero||'Sheepy'
 $('options').onclick=()=>mode==='menu'?hub(false):home()
@@ -220,8 +220,9 @@ function hub(shop){
  const el=$('hub'),pair=s=>'<div class="pair">'+s+'</div>',btn=(id,t,on)=>'<button data-op="'+id+'" class="'+(on?'chosen':'')+'">'+t+'</button>'
  let html='<h2>'+(shop?'Wool shop · '+gear.coins:'Choose your climb')+'</h2>'
  if(!shop){
-  html+='<label>Player 1<select id="playerOne">'+roster.map(n=>'<option '+(n===avatar?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'
-  if(duo())html+='<label>Player 2<select id="playerTwo">'+roster.filter(n=>n!==avatar).map(n=>'<option '+(n===mate()?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'
+  html+='<label>Player 1<select id="playerOne">'+roster.filter(available).map(n=>'<option '+(n===avatar?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'
+  if(duo())html+='<label>Player 2<select id="playerTwo">'+(teammates().length?teammates():['Sheepy']).map(n=>'<option '+(n===mate()?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'
+  html+=btn('heroes','Heroes · '+roster.filter(available).length+'/15',false)
   html+=pair(Object.keys(tips).map(n=>btn(n,n,n===kind)).join(''))+'<p>'+tips[kind]+'</p>'
   if(duo())html+='<p>P1 '+avatar+' uses ← → and ↑ or Space. P2 uses A D and W.</p>'
   if(kind==='Online')html+='<label>Race service URL<input id="host" type="url" placeholder="https://…/race.php"></label><label>Room code<input id="room" maxlength="24" placeholder="4–24 letters or numbers"></label><p>Joining sends a random player ID, position, score and character to this server. Scores appear on its shared board.</p><p id="onlineStatus"></p>'
@@ -235,8 +236,8 @@ function hub(shop){
  el.innerHTML=html+'<button id="go">'+(kind==='Online'&&!shop?'Join race':'Done')+'</button>'
  if(!el.open)el.showModal()
  if(!shop){
-   $('playerOne').onchange=e=>{gear.hero=avatar=e.target.value;save();ui();hub(false)}
-   if(duo())$('playerTwo').onchange=e=>{gear.mate=e.target.value;save();ui();hub(false)}
+   $('playerOne').onchange=e=>{selectHero(e.target.value);hub(false)}
+   if(duo())$('playerTwo').onchange=e=>{if(available(e.target.value))gear.mate=e.target.value;save();ui();hub(false)}
   }
  if($('host')){$('host').value=server;$('room').value=room}
  if($('board'))board()
@@ -249,7 +250,7 @@ function hub(shop){
   if(!op)return
   if(op==='spark'){gear.spark=!gear.spark;save();hub(true);return}
   if(Object.hasOwn(tips,op))kind=op
-  else if(['Sheepy','Agi'].includes(op)){gear.hero=avatar=op;save()}
+  else if(op==='heroes'){el.close();journal('Heroes');return}
   else{
    let cost={cape:20,crown:10,trail:30}[op]
    if(!gear.items.includes(op)){if(gear.coins<cost){e.target.textContent='Need '+(cost-gear.coins)+' more wool';return}gear.coins-=cost;gear.items.push(op)}
@@ -304,7 +305,10 @@ function extras(scr){
  function render(px,py,hero,alpha,actor={vx:0,vy:0,ground:true}){
   g.save();g.globalAlpha=alpha;avatar=hero;sheep(W/2+px*S,scr(py),1.72*S,clock,actor.vx<0?-1:1,Math.abs(actor.vx)>20,!actor.ground,actor);avatar=prevHero;g.restore()
  }
- if(duo()&&!partner.down)render(partner.x,partner.y,mate(),1,partner)
+ if(duo()&&!partner.down){
+  render(partner.x,partner.y,mate(),1,partner)
+  if(mate()===avatar){g.save();g.font='bold 14px monospace';g.textAlign='center';g.fillStyle='#66ffdc';g.fillText('P2',W/2+partner.x*S,scr(partner.y)-42*S);g.restore()}
+ }
  if(kind==='Online'&&other)render(other.x,other.y,other.hero,.75)
  let a=ghostData[Math.floor(elapsed*10)]
  if(!duo()&&$('ghost').checked&&a)render(a[0],a[1],avatar,.32)
@@ -348,18 +352,36 @@ async function syncRace(action='tick'){
  }catch{if(id===serial&&mode==='live')finish('Disconnected')}
  finally{busy=false}
 }
-const roster=['Sheepy','Agi','Tasia','Claus','Marty Mouse','Rex','Missy','Maddy','Angel','Tom','Sasa','Annita','Josie']
-const skins=['#f45176','#56e6ce','#b08aff','#518aff','#ffab48','#79df65','#ff7eca','#ef476f','#92caff','#ffd344','#40d4ff','#ff875b','#a5ef59']
-const hair=['#fff','#b64734','#7661c6','#704034','#805777','#328458','#4b2d62','#c35935','#ffcd70','#543239','#173d71','#8c3537','#51348c']
+const roster=['Sheepy','Agi','Tasia','Claus','Marty Mouse','Rex','Missy','Maddy','Angel','Tom','Sasa','Annita','Josie','Amber','Little Miss']
+const skins=['#f45176','#56e6ce','#b08aff','#518aff','#ffab48','#79df65','#ff7eca','#ef476f','#92caff','#ffd344','#40d4ff','#ff875b','#a5ef59','#ffb43e','#f594e1']
+const hair=['#fff','#b64734','#7661c6','#704034','#805777','#328458','#4b2d62','#c35935','#ffcd70','#543239','#173d71','#8c3537','#51348c','#bd5621','#733c69']
 const looks=['Original','Ponytail','Short','Braids'],suits=['Classic','Star','Stripes','Jacket']
 gear.stats??={jumps:0,climb:0,time:0,peak:0,combo:0,runs:0,bosses:0,rooms:0,rescues:0}
 const stats=gear.stats
 stats.peak=Math.max(stats.peak,...gear.runs.map(r=>r.floor),0)
 gear.styles??={};gear.played??=[]
-if(!roster.includes(avatar))avatar='Sheepy'
-const mate=()=>roster.includes(gear.mate)&&gear.mate!==avatar?gear.mate:avatar==='Agi'?'Sheepy':'Agi'
+const heroFloors=[0,5,10,15,20,25,30,40,50,60,70,80,90,100,125]
+const available=n=>roster.includes(n)&&stats.peak>=heroFloors[roster.indexOf(n)]
+const teammates=()=>roster.filter(n=>available(n)&&n!==avatar)
+let runMate=null
+const mate=()=>runMate||preferredMate()
+const preferredMate=()=>teammates().includes(gear.mate)?gear.mate:teammates()[0]||'Sheepy'
+function selectHero(name){
+ if(!available(name))return
+ gear.hero=avatar=name;save();ui()
+}
+function heroGallery(){
+ const next=roster.findIndex(n=>!available(n))
+ return '<h2>Heroes · '+roster.filter(available).length+'/'+roster.length+'</h2><p>Best floor '+stats.peak+' · '+(next<0?'All heroes unlocked!':'Next up — '+roster[next]+' at F'+heroFloors[next])+'</p><div class="heroes">'+roster.map((n,i)=>
+ '<button data-hero="'+i+'" '+(available(n)?'':'disabled')+' aria-pressed="'+(avatar===n)+'"><canvas id="portrait'+i+'" width="94" height="84"></canvas>'+n+'<small>'+(avatar===n?'✓ Playing':available(n)?'Choose':'Floor '+heroFloors[i])+'</small></button>').join('')+'</div>'
+}
+function portraits(){
+ const before=g,hero=avatar
+ try{roster.forEach((n,i)=>{avatar=n;g=$('portrait'+i).getContext('2d');sheep(47,76,2.9,0)})}
+ finally{g=before;avatar=hero}
+}
 const styleFor=n=>gear.styles[n]??={hair:0,suit:0,color:roster.indexOf(n)}
-const goals=['Land on a higher ledge','Chain five landings','Reach floor 50','Collect a pizza','Rescue your partner','Reach floor 100','Clear the daily challenge','Open a daily box','Find a treasure room','Enter a secret portal','Collect the rare gem','Win a duel or escape Tasia','Feed giant Tasia','Use a shield','Perform a double jump','Launch with rocket boots','Attract wool with a magnet','Carry a friend','Launch together','Hug at a checkpoint','Jump 100 times','Play all 13 heroes','Reach a 10× combo','Reach floor 200','Unlock a friendship dance','Climb 1,000 floors in total']
+const goals=['Land on a higher ledge','Chain five landings','Reach floor 50','Collect a pizza','Rescue your partner','Reach floor 100','Clear the daily challenge','Open a daily box','Find a treasure room','Enter a secret portal','Collect the rare gem','Win a duel or escape Tasia','Feed giant Tasia','Use a shield','Perform a double jump','Launch with rocket boots','Attract wool with a magnet','Carry a friend','Launch together','Hug at a checkpoint','Jump 100 times','Play 13 different heroes','Reach a 10× combo','Reach floor 200','Unlock a friendship dance','Climb 1,000 floors in total']
 badges.push('Surprise!','Treasure hunter','Through the veil','Gem keeper','Chase champion','Pizza delivery','Second chance','Air step','Liftoff','Wool magnet','Piggyback','Twin comets','Warm welcome','Centurion','Full house','Perfect chain','Storm rider','Dance partners','Mile high')
 badges.push('Head over heels')
 goals.push('Bounce off a boss’s head')
@@ -370,7 +392,7 @@ const heroHead={
 }
 function character(t,run,air,rise){
  const id=roster.indexOf(avatar),st=styleFor(avatar),old={...pal}
- pal.j=hair[id];pal.o=['#ffe9a8','#f89964','#d8beff','#c78563','#ddae89','#79df65','#995aad','#ff9860','#fff2c3','#926348','#57c8f5','#ffae79','#c885ff'][id]
+ pal.j=hair[id];pal.o=['#ffe9a8','#f89964','#d8beff','#c78563','#ddae89','#79df65','#995aad','#ff9860','#fff2c3','#926348','#57c8f5','#ffae79','#c885ff','#ffcd59','#ffb9e8'][id]
  pal.m=skins[st.color];pal.t='#343059'
  const art=(rows,x,y)=>sprite(g,rows,x,y,1)
  const swing=$('calm').checked?0:Math.round(Math.sin(t*13))
@@ -399,6 +421,8 @@ function character(t,run,air,rise){
    if(avatar==='Sasa')art(['..w..','.wmw.','wwaww','.wmw.','..w..'],-7,-20)
    if(avatar==='Annita')art(['.rr.rr.','rppappr','.rrarr.','..r.r..'],0,-20)
    if(avatar==='Josie')art(['.kk.....kk.','kmmk...kmmk','kmakkkkkamk','.kk.....kk.'],-5,-22)
+   if(avatar==='Amber')art(['.kkkkkkkkk.','kaawkaakwaak','kaakkkkkaak','.kk.....kk.'],-5,-19)
+   if(avatar==='Little Miss')art(['.pp.....pp.','prrp...prrp','.pp.....pp.','..p.....p..'],-5,-22)
    if(avatar==='Tom')art(['..kkkkkk','.kmmmmmkk','kmmmaammmkkk','kkkkkkkkkkkk'],-5,-22)
   }
  }
@@ -422,24 +446,28 @@ function dailyBox(){
 function journal(page){
  tabPage=page
  let el=$('journal'),st=styleFor(avatar)
- let html='<div class="tabs">'+['Stats','Awards','Style','Daily'].map(n=>'<button data-tab="'+n+'" class="'+(page===n?'chosen':'')+'">'+n+'</button>').join('')+'</div>'
- if(page==='Stats'){
+ let html='<div class="tabs">'+['Heroes','Style','Stats','Awards','Daily'].map(n=>'<button data-tab="'+n+'" class="'+(page===n?'chosen':'')+'">'+n+'</button>').join('')+'</div>'
+ if(page==='Heroes')html+=heroGallery()
+ else if(page==='Stats'){
   html+='<h2>Flight log</h2><div class="metrics">'+[['Top floor',stats.peak],['Floors climbed',stats.climb],['Jumps',stats.jumps],['Best combo',stats.combo+'×'],['Time played',Math.floor(stats.time/60)+'m '+Math.floor(stats.time%60)+'s'],['Runs',stats.runs],['Bosses beaten',stats.bosses],['Bonus rooms',stats.rooms],['Rescues',stats.rescues],['Wool',gear.coins]].map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('')+'</div>'
  }else if(page==='Awards'){
   html+='<h2>Achievements · '+gear.badges.length+'/'+badges.length+'</h2><p>Earn 5 wool for each new achievement.</p>'+badges.map((n,i)=>'<div class="medal">'+(gear.badges.includes(i)?'⭐':'○')+' '+n+'<small>'+goals[i]+'</small></div>').join('')
  }else if(page==='Style'){
-  html+='<h2>'+avatar+'</h2><canvas width="140" height="114" id="preview"></canvas><button data-cycle="hair">Hair · '+looks[st.hair]+'</button><button data-cycle="suit">Outfit · '+suits[st.suit]+'</button><div class="swatches">'+skins.map((color,i)=>'<button aria-label="Color '+(i+1)+'" style="background:'+color+'" data-color="'+i+'">'+(i===st.color?'✓':'')+'</button>').join('')+'</div><p>Change heroes from the mode menu. Find crowns, capes and trails in the Wool shop.</p>'
+  html+='<h2>'+avatar+'</h2><canvas width="140" height="114" id="preview"></canvas><button data-cycle="hair">Hair · '+looks[st.hair]+'</button><button data-cycle="suit">Outfit · '+suits[st.suit]+'</button><div class="swatches">'+skins.map((color,i)=>'<button aria-label="Color '+(i+1)+'" style="background:'+color+'" data-color="'+i+'">'+(i===st.color?'✓':'')+'</button>').join('')+'</div><p>Pick a character in Heroes. Find crowns, capes and trails in the Wool shop.</p>'
  }else{
   html+='<h2>Daily rewards</h2><p>One mystery box each UTC day. Find wool and a chance at the rare comet trail.</p><button id="box" '+(gear.box===day()?'disabled':'')+'>'+(gear.box===day()?rewardText||'Box claimed today':'Open mystery box')+'</button><p>Reach floor 40 in Daily mode for another 25 wool. '+(gear.day===day()?'Completed!':'')+'</p>'
  }
  el.innerHTML=html+'<button id="journalDone">Done</button>'
  if(!el.open)el.showModal()
+ if(page==='Heroes')portraits()
  if(page==='Style'){
   const ctx=$('preview').getContext('2d'),before=g
   try{g=ctx;sheep(70,102,4,0)}finally{g=before}
  }
  el.onclick=e=>{
-  let b=e.target
+  let b=e.target.closest('button')
+  if(!b)return
+  if(b.dataset.hero!==undefined){selectHero(roster[+b.dataset.hero]);journal('Heroes');return}
   if(b.id==='journalDone'){el.close();ui();return}
   if(b.dataset.tab){journal(b.dataset.tab);el.scrollTop=0;return}
   if(b.id==='box')dailyBox()
@@ -450,7 +478,7 @@ function journal(page){
  }
 }
 $('logBtn').onclick=()=>journal('Awards')
-$('styleBtn').onclick=()=>journal('Style')
+$('styleBtn').onclick=()=>journal('Heroes')
 $('giftBtn').onclick=()=>journal('Daily')
 let boss=null,roomGame=null,pizza=0,hearts=0,carry=0,hug=0,superTime=0,gust=0,clockSave=0,friendDance=0,prizeToast='',prizeEnd=0
 let powers,pressed=[false,false]
@@ -458,10 +486,11 @@ const cooperative=()=>kind==='Rescue'
 const adventure=()=>!['Race','Online'].includes(kind)
 const pickups=['','🪙','🍕','🧲','🛡️','🪽','🚀','💗','🌀']
 function resetExpansion(n){
+ runMate=duo()?preferredMate():null
  boss=roomGame=null;pizza=hearts=carry=hug=superTime=gust=friendDance=prizeEnd=0
  pressed=[false,false];powers=[0,1].map(()=>({magnet:0,shield:false,extra:false,boots:0}))
  stats.runs++;if(!gear.played.includes(avatar))gear.played.push(avatar)
- if(roster.every(n=>gear.played.includes(n)))award(21)
+ if(roster.filter(n=>gear.played.includes(n)).length>=13)award(21)
  save()
 }
 function itemFor(n){
@@ -624,10 +653,12 @@ function bossStart(n){
  message(giant?'Tasia is hungry! Climb!':'Escape the cloud beast!',2)
 }
 function milestoneEvent(old){
+ const newly=roster.filter((n,i)=>heroFloors[i]>stats.peak&&heroFloors[i]<=high)
  stats.climb+=high-old;stats.peak=Math.max(stats.peak,high);stats.combo=Math.max(stats.combo,combo)
  if(combo>=10)award(22)
  if(high>=200)award(23)
  if(stats.climb>=1000)award(25)
+ if(newly.length){prizeToast="★ Unlocked "+newly.join(" + ");prizeEnd=elapsed+3;save()}
  if(!adventure())return
  if(boss?.giant&&high>=boss.goal){stats.bosses++;boss=null;gear.coins+=25;award(11);message('Escaped! +25 wool');save()}
  let n=100*Math.floor(high/100)
@@ -723,6 +754,8 @@ function bank(floor){
 }
 for(const r of gear.runs)bank(r.floor)
 if(gear.badges.includes(2))bank(50);if(gear.badges.includes(5))bank(100)
+stats.peak=Math.max(stats.peak,unlocked)
+if(!available(avatar))gear.hero=avatar='Sheepy'
 function saveButton(){
  unlocked=Math.max(unlocked,readCheckpoint())
  $('savesBtn').hidden=!(mode==='menu'||mode==='over')||!allowsCheckpoint()
