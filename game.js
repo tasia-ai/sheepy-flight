@@ -5,18 +5,20 @@ const pal={k:'#171434',v:'#43345e',w:'#fffdf1',s:'#c4cee9',d:'#8e90bf',p:'#ff8ca
 function sprite(ctx,data,X,Y,u){data.forEach((row,j)=>[...row].forEach((ch,i)=>{if(pal[ch]){ctx.fillStyle=pal[ch];ctx.fillRect(X+i*u,Y+j*u,u,u)}}))}
 sprite($('face').getContext('2d'),['.......kkk','.......kmk','........k','...kkkkkkkkkk','..kllllllbbbbk','.klbbbbbbbbbbbk','.kbkkkkkkkkkkbk','kkkvvvvvvvvvvkkk','mlkvvmmvvvmmvklm','mlkvvmmvvvmmvklm','mlkvvvvvvvvvvklm','kkkvvpvmmvvpvkkk','.kbkkkkkkkkkkbk','..kbbbbbbbbbbk','...kkkkkkkkkk','.....klmmbk','....kbbllbbk'].map(s=>'.'+s),0,0,1)
 const wool=['.........kkkkk','.....kkkkwwwwwkkk','....kwwwwwwwwwwwwk','...kwwwwwwwwwwwwwsk','..kwwwwwswwwwswwwwwk','.kkkwwskksssskkwwwkkk','kvvvkkkkvvvvvvkkkkvvvk','kppvvkvvvvvvvvvvkvvppk','.kkkksvkvvvvvvkvskkkk','..kwwkvwkvvvvkwvkwsk','.kwwwkvkkvvvvkkvkwssk','.kwwwkvppvkkvppvkwssk','.kwwwskvvvppvvvkswssk','..kswwskkkkkkkkswwsk','..kswwrrrraarrrrrrkk','...kswsrrraarrrkskrrk','....ksssssssssssk.krrk','.....kkkkkkkkkkk...kk']
-function sheep(X,Y,u,t,dir=1,run=false,air=false){
+function sheep(X,Y,u,t,dir=1,run=false,air=false,actor=null){
+ const vertical=actor?actor.vy:vy
  g.save();g.translate(Math.round(X),Math.round(Y));g.scale(dir*u,u)
  if(mode!=='menu'&&!$('calm').checked){
-  const q=squash/.13
+  const q=actor?0:squash/.13
   g.translate(0,-10)
-  g.rotate(air&&spin?Math.PI*2*turns*flight*flight*(3-2*flight):air?vx*dir*.00055:run?.12:0)
+  g.rotate(air&&!actor&&spin?Math.PI*2*turns*flight*flight*(3-2*flight):air?(actor?actor.vx:vx)*dir*.00055:run?.12:0)
   g.translate(0,10)
   g.scale(1+q*.17,1-q*.21)
  }
- let a=air?(vy>0?2:-2):run?Math.round(Math.sin(t*23)*2):0
+ if(avatar==='Agi'){drawAgi(t,run,air,vertical>0);g.restore();return}
+ let a=air?(vertical>0?2:-2):run?Math.round(Math.sin(t*23)*2):0
  sprite(g,['kkk','kvk','kkk'],-6-a,-3-Math.max(0,a),1);sprite(g,['kkk','kvk','kkk'],3+a,-3+Math.min(0,a),1)
- sprite(g,avatar==='Agi'?agi:wool,-11,-20+(air?0:Math.round(Math.sin(t*3)*.65)),1);wear();g.restore()
+ sprite(g,wool,-11,-20+(air?0:Math.round(Math.sin(t*3)*.65)),1);wear();g.restore()
 }
 const glyph={S:[15,16,16,14,1,1,30],H:[17,17,17,31,17,17,17],E:[31,16,16,30,16,16,31],P:[30,17,17,30,16,16,16],Y:[17,17,10,4,4,4,4],K:[17,18,20,24,20,18,17],B:[30,17,17,30,17,17,30],O:[14,17,17,17,17,17,14],U:[17,17,17,17,17,17,14],N:[17,25,25,21,19,19,17],D:[30,17,17,17,17,17,30],A:[14,17,17,31,17,17,17],R:[30,17,17,30,20,18,17],V:[17,17,17,17,17,10,4],G:[15,16,16,23,17,17,15],M:[17,27,21,21,17,17,17]}
 function title(word,cy,u,gold=false){
@@ -122,13 +124,64 @@ const worlds=[
 let world=worlds[0],stage=-1,kind='Classic',avatar='Sheepy',turns=1,idle=0,checkpoint=0,seed=1,fly=0,notice='',until=0,lost=false,partner,history=[],ghostData=[],raceEnd='',saves=0,streak=0,personal=0,runDay='',room='',server='',other=null,serial=0
 let gear={coins:0,badges:[],runs:[],items:[]}
 try{Object.assign(gear,JSON.parse(localStorage.flightGear||'{}'));server=localStorage.raceHost||''}catch{}
-const agi=wool.map(r=>r.replaceAll('w','p').replaceAll('r','m').replaceAll('s','l'))
+Object.assign(pal,{h:'#6b3141',j:'#ad4939',o:'#ed8550',f:'#ffdab2',n:'#ec946e',t:'#258c99',u:'#9affef'})
+const agiHead=[
+'.....kkkkkkkk',
+'...kkjjjjjjjjkk',
+'..kjjojjoooojjjk',
+'.khjojjjjjjjjjjhk',
+'.khjjjjjjjjjjjjhk',
+'khhjjjjjjjhjjjjjhk',
+'khhjjjjjjhffhjjjhk',
+'khhjjjjhhffffhhjhk',
+'khhhhhhfffffffffhk',
+'khhhfffnfffffnffhk',
+'khhfnffkkffffkkffk',
+'.khffnfwkffffwkffk',
+'.khhnffkkffffkkffk',
+'..khffppffffffppk',
+'...khfffnhhhnffk',
+'....kkfnfffffnk',
+'......kkkkkkkk'
+]
+function drawAgi(t,run,air,rise){
+ const calm=$('calm').checked
+ const step=run&&!air?Math.sin(t*21):0
+ const bob=air||calm?0:run?-Math.round(Math.abs(step)):Math.round(Math.sin(t*3)*.52)
+ const sway=calm?0:Math.round(Math.sin(t*(run?16:5))*1.4)
+ g.scale(.715,.715)
+ const art=(rows,x,y)=>sprite(g,rows,x,y,1)
+ // Keep shoe soles on the shared collision plane.
+ for(const side of [-1,1]){
+  const stride=air?(rise?3:2):Math.round(step*3)
+  const dx=side*(2+stride)
+  const dy=air?(side===1&&rise?-3:-1):Math.min(0,side*Math.round(step*2))
+  art(['kvvk','kbvk','kwsk','krprk','krrrwk','kkkkkk'],dx-2,-6+dy)
+ }
+ g.translate(0,bob)
+ if(gear.cape)art(['...kmmmmk','..kmmmtk','.kmmttk','kttttk','kkkkk'],-11,-12+sway)
+ // Ponytail lifts behind her on takeoff and fans upward on descent.
+ const lift=air?(rise?2:6):run?3:0
+ for(let i=8;i>=0;i--){
+  const dx=-8-Math.round(Math.sin(i*.32)*3+i*(run||air?.65:.12)+sway*i/9)
+  const dy=-25+i-Math.round(lift*i/8)
+  art(i>6?['khjk','khk']:['khjjjk','khhojk','khhhk'],dx,dy)
+ }
+ for(const side of [-1,1]){
+  let dx=side*(6+(air?2:0)),dy=air?(rise&&side===1?-19:-14):Math.round(-11+step*side*2)
+  art(['.kkk','kmumk','kmtmk','.kffk','.knnk','..kk'],dx-2,dy)
+  if(air)art(['kmmmk','ktttk'],side===1?4:-8,-13)
+ }
+ art(['..kkkkkkk','..kmtuutk','.ktmmummtk','.ktmmummtk','.kttmmtttk','ktttttttttk','kbbbbbbbbbk','kkkkkkkkkkk'],-5,-13)
+ art(agiHead,-9,-29)
+ art(['kk...kk','kpk.kpk','krppprk','kpk.kpk','kk...kk'],-11,-27)
+ if(gear.crown)art(['a..a..a','apapapa','aaaaaaa','rrrrrrr'],-3,-32)
+}
 const duo=()=>kind==='Rescue'||kind==='Race'
 const day=()=>new Date().toISOString().slice(0,10)
 function save(){try{localStorage.flightGear=JSON.stringify(gear)}catch{}}
 function speak(){if($('voice').checked&&window.speechSynthesis){speechSynthesis.cancel();let v=new SpeechSynthesisUtterance($('line').textContent);v.lang='en-US';v.pitch=1.2;speechSynthesis.speak(v)}}
 function wear(){
- if(avatar==='Agi')sprite(g,['pp..pp','plpplp','pp..pp'],3,-21,1)
  if(gear.crown)sprite(g,['a..a..a','apapapa','aaaaaaa','rrrrrrr'],-3,-23,1)
  if(gear.cape)sprite(g,['mmmmmm','bmmmm','bbmm','bbb'],-13,-6,1)
 }
@@ -218,10 +271,10 @@ function platform(p,scr){
 }
 function extras(scr){
  let prevHero=avatar
- function render(px,py,hero,alpha){
-  g.save();g.globalAlpha=alpha;avatar=hero;sheep(W/2+px*S,scr(py),1.72*S,clock,1,false,false);avatar=prevHero;g.restore()
+ function render(px,py,hero,alpha,actor={vx:0,vy:0,ground:true}){
+  g.save();g.globalAlpha=alpha;avatar=hero;sheep(W/2+px*S,scr(py),1.72*S,clock,actor.vx<0?-1:1,Math.abs(actor.vx)>20,!actor.ground,actor);avatar=prevHero;g.restore()
  }
- if(duo()&&!partner.down)render(partner.x,partner.y,avatar==='Agi'?'Sheepy':'Agi',1)
+ if(duo()&&!partner.down)render(partner.x,partner.y,avatar==='Agi'?'Sheepy':'Agi',1,partner)
  if(kind==='Online'&&other)render(other.x,other.y,other.hero,.75)
  let a=ghostData[Math.floor(elapsed*10)]
  if(!duo()&&$('ghost').checked&&a)render(a[0],a[1],avatar,.32)
