@@ -37,12 +37,49 @@ input[type=checkbox]{display:inline;width:auto;accent-color:#58ebbe}dialog label
 #floors button{margin:0;font-size:15px}
 #floors button:first-child{grid-column:1/-1;color:#14103c;background:#53efba;box-shadow:none;border-color:#beffe6}
 @media(max-width:560px),(max-height:550px){#savesBtn{top:68px;font-size:12px;padding:0 7px;height:34px}}
+
+#tools{position:absolute;top:calc(clamp(16px,3vw,34px) + 60px);right:3vw;display:grid;gap:12px}
+#tools button{font:700 15px monospace;padding:0 12px;color:#ffe588}
+#journal{width:min(465px,94vw);padding:18px}
+#journal h2{color:#ffdc68;font:800 21px monospace;margin:16px 0 10px}
+#journal button{margin:8px 0 0;font:700 15px monospace}
+#journal button:disabled{opacity:.72}
+#journal .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;position:sticky;top:-18px;background:#1a1845;padding:6px 0 10px;z-index:2}
+#journal .tabs button{padding:0 3px;font-size:14px}
+#journal .chosen,#journalDone{background:#53efba;color:#13153d;box-shadow:none;border-color:#beffe6}
+#journal .metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.metrics div,.medal{background:#100e3199;border-radius:6px;padding:10px;font:600 14px system-ui}
+.metrics strong{display:block;color:#9af7df;font:700 20px monospace;margin-top:3px}
+.medal{margin-bottom:5px;color:#ffe194}
+.medal small{display:block;font:14px system-ui;color:#efefff;margin-left:19px}
+#preview{position:static;display:block;width:140px;height:114px;margin:auto}
+#journal .swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+#journal .swatches button{height:34px;color:#171434;min-width:0;border:2px solid #fff9;box-shadow:none}
+#hub select{width:100%;margin-top:5px;background:#100e34;color:white;padding:10px;font:700 16px monospace;border:2px solid #9790db;border-radius:6px}
+#buffs,#medal{position:absolute;left:50%;transform:translateX(-50%);z-index:1;pointer-events:none;white-space:pre-wrap;max-width:94vw;width:max-content;text-align:center;padding:5px 10px;border-radius:6px;background:#161539ed;font:700 15px monospace}
+#buffs{top:78px}#medal{bottom:16%;color:#ffe278}#buffs:empty,#medal:empty{display:none}
+#msg{font-size:clamp(16px,2.8vh,26px);max-width:92vw;width:max-content}
+@media(max-width:900px),(max-height:700px){#buffs{top:113px;font-size:13px}#medal{bottom:26%;font-size:13px}#msg{top:29%}}
+@media(max-width:780px),(max-height:540px){
+ #tools{display:flex;top:72px;gap:6px}#tools button{font-size:12px;padding:0 6px;height:34px}
+ #savesBtn{top:72px;font-size:12px;padding:0 6px;height:34px}
+ #row{gap:7px}#row button{font-size:clamp(11px,3vw,14px);padding:0 5px}
+}
+@media(max-width:540px),(max-height:540px){
+ #savesBtn{top:65px}#tools{top:65px}
+ #tools button{font-size:11px;padding:0 4px}#journal .tabs button{font-size:12px}
+ #savesBtn{font-size:11px}
+}
+@media(max-width:380px){#savesBtn{font-size:10px;padding:0 4px}#tools button{font-size:10px}}
+@media(max-height:550px){#tools{display:grid;top:64px}#tools button{height:28px}#msg{top:39%}#medal{bottom:32%}}
 </style>
 <div id="sky"></div><canvas id="game"></canvas>
 <div class="panel" id="stats"><svg viewBox="0 0 24 24"><path d="M5 2h14v2h4v7h-3v2h-4v2h-2v4h5v3H5v-3h5v-4H8v-2H4v-2H1V4h4zm0 4H3v3h2v2h2V9H5zm14 0v3h-2v2h2V9h2V6z"/></svg><span id="best"></span></div>
 <button hidden id="savesBtn">Checkpoints</button>
 <dialog id="savesBox" class="panel" aria-labelledby="saveTitle"><h2 id="saveTitle">Choose a starting floor</h2>
 <p id="savesInfo"></p><div id="floors"></div><form method="dialog"><button>Back</button></form></dialog>
+<div id="tools"><button id="logBtn">Awards</button><button id="styleBtn">Style</button><button id="giftBtn">Daily gift</button></div>
+<dialog id="journal" aria-label="Player journal" class="panel"></dialog><div id="buffs"></div><div id="medal" aria-live="polite"></div>
 <nav><button id="touchMode" aria-pressed="false">Touch off</button><button id="pause" aria-label="Pause" hidden>Ⅱ</button><button id="sound" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M2 9h5l6-6v18l-6-6H2zM16 8h2v8h-2zM20 5h2v14h-2z"/></svg></button><button id="settings" aria-label="Settings"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 1h6v3l3 1 2-1 3 5-3 2v3l3 2-3 5-3-2-2 1v3H9v-3l-2-1-3 2-3-5 3-2v-3L1 9l3-5 2 1 3-1zm3 6a5 5 0 1 0 .01 10A5 5 0 0 0 12 7"/></svg></button></nav>
 <section id="menu"><button id="play"><svg viewBox="0 0 24 24"><path d="M4 2h4v3h5v3h5v3h3v3h-3v3h-5v3H8v2H4z"/></svg><span id="label">PLAY</span></button><div id="row"><button id="options">Sheepy · Classic</button><button id="help">How to play</button><button id="locker">Wool shop</button></div><div id="hint"><kbd>←</kbd> <kbd>→</kbd> Move　 <kbd>↑</kbd> Jump · hold to bounce</div></section>
 <aside class="panel" id="chat"><canvas id="face" width="18" height="18"></canvas><div><b>TASIA AI</b><div id="line" aria-live="polite">Bet you can’t reach floor 20, Sheepy!</div></div></aside>
@@ -55,6 +92,9 @@ input[type=checkbox]{display:inline;width:auto;accent-color:#58ebbe}dialog label
 <p><kbd>↑</kbd> <strong>Jump</strong> · Hold to bounce on landing.<br><kbd>←</kbd> <kbd>→</kbd> <strong>Move</strong> · Steer in midair.<br><kbd>P</kbd> Pause or resume.</p>
 <p>You can also jump with <kbd>Space</kbd> or <kbd>W</kbd> and move with <kbd>A</kbd> <kbd>D</kbd> in solo play.</p>
 <p>Run before jumping to skip floors. Chain quick landings for up to 10× points. Gusts at the edges bounce you back.</p>
+<details><summary>Power-ups and hazards</summary><p>🧲 Pull in coins for 10 seconds. 🛡️ Survive one fall or lightning strike. 🪽 Tap jump again in midair for an extra jump. 🚀 Boost jumps for 7 seconds. Watch the wind direction and steer clear of ⚡.</p></details>
+<details><summary>Treasure, portals and bosses</summary><p>Treasure rooms open at floors 25, 75, 125 and so on. Catch a 🌀 to visit the secret grotto. Move sideways to catch falling treasure. The gem unlocks a comet trail.</p><p>Every 100 floors, escape the monster by climbing 16 more. Every 500, giant Tasia takes three slices from your pizza stash or chases you and eats platforms. These events stay out of races.</p></details>
+<details><summary>Friendship in Rescue</summary><p>Stand together. Player 1 holds ↓ or Player 2 holds S to carry the other player. Release to separate. Three 💗 launch both of you. Meet at checkpoints for a hug. Two hugs unlock a dance.</p></details>
 <details><summary>Checkpoints</summary><p>Land at or above each 50th floor to save it on this browser. Use Checkpoints on the menu or after a fall to start Classic, Casual or Rescue from an unlocked floor. Your score and combo start fresh. Daily and races always start at zero.</p></details>
 <details><summary>Touch controls</summary><p>Switch Touch on at the top. During play, hold ◀ or ▶ with one finger and tap or hold JUMP with another.</p></details>
 <details><summary>Platforms and pickups</summary><p>Pink springs launch you. Green platforms move, cyan ice slides, orange ledges crumble and purple ones disappear briefly.</p><p>Collect coins for the Wool shop. Grab pizza for a short flight.</p></details>
@@ -62,4 +102,4 @@ input[type=checkbox]{display:inline;width:auto;accent-color:#58ebbe}dialog label
 <button autofocus>Got it</button></form></dialog>
 <dialog id="prefs"   class="panel"><form method="dialog">SETTINGS<p>Endless climb · New scenery every 20 floors. Run to jump higher. Chain quick landings to multiply points. Ride the gusts at the edges and stay above the bottom! P pauses.</p><label><input id="voice" type="checkbox"> Speak Tasia’s comments</label><label><input id="ghost" type="checkbox"> Race my best ghost</label><label>Tasia commentary URL<input type="url" id="talk" placeholder="https://…"></label><label><input id="quiet" type="checkbox"> Mute music</label><label><input id="calm" type="checkbox"> Reduce motion and particles</label>
 <details><summary>Commentary & photo credits</summary><p>Optional HTTPS endpoint with CORS. POST JSON includes event, floor, score and combo. Return {"comment":"…"} or OpenAI chat choices.</p><p>Ubuntu Wallpapers · © 2016–2025 Canonical Ltd and contributors. Big Dipper and Winter Grand Triangle by mizuno-as, Electric Veins of the Storm by vale1ntin0omf, Bluebells Suspended In Time by mendhak. Original files under <a style="color:#acf" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Weather and tint rendered separately.</p></details><button>Save & close</button></form></dialog>
-<script src="game.js?v=saves1"></script></html>
+<script src="game.js?v=flight2"></script></html>
