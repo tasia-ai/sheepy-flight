@@ -339,7 +339,47 @@ async function syncRace(action='tick'){
  }catch{if(id===serial&&mode==='live')finish('Disconnected')}
  finally{busy=false}
 }
+const saveKey='sheepy.highestCheckpoint.v1'
+const allowsCheckpoint=()=>['Classic','Casual','Rescue'].includes(kind)
+let originFloor=0,localOnly=false
+function readCheckpoint(){
+ try{const n=Number(localStorage.getItem(saveKey));if(Number.isSafeInteger(n)&&n>=0&&n%50===0)return n}catch{}
+ return 0
+}
+// Recover milestones from the previous version's saved run history.
+let unlocked=readCheckpoint()
+function bank(floor){
+ const n=Math.floor(floor/50)*50
+ if(!Number.isSafeInteger(n)||n<=unlocked)return
+ unlocked=Math.max(n,readCheckpoint())
+ try{localStorage.setItem(saveKey,String(unlocked));localOnly=false}catch{localOnly=true}
+}
+for(const r of gear.runs)bank(r.floor)
+if(gear.badges.includes(2))bank(50);if(gear.badges.includes(5))bank(100)
+function saveButton(){
+ unlocked=Math.max(unlocked,readCheckpoint())
+ $('savesBtn').hidden=!(mode==='menu'||mode==='over')||!allowsCheckpoint()
+ $('savesBtn').textContent=unlocked?'Checkpoints · F'+unlocked:'Checkpoints'
+}
+$('savesBtn').onclick=()=>{
+ if(!allowsCheckpoint()||!['menu','over'].includes(mode))return
+ saveButton()
+ const list=$('floors')
+ list.replaceChildren()
+ const add=(n,title)=>{
+  const btn=document.createElement('button')
+  btn.textContent=title
+  btn.onclick=()=>{$('savesBox').close();start(n)}
+  list.append(btn)
+ }
+ if(unlocked)add(unlocked,'Continue · Floor '+unlocked)
+ add(0,'Start fresh')
+ for(let n=unlocked-50;n>0;n-=50)add(n,'Floor '+n)
+ $('savesInfo').textContent=(unlocked?kind+' · Score and combo reset. Wool and gear stay yours.':'Land on floor 50 or higher to unlock your first checkpoint.')+(localOnly?' Storage unavailable. Saves last for this tab only.':' Progress saves every 50 floors in this browser.')
+ $('savesBox').showModal();list.scrollTop=0
+}
 function ui(){
+ saveButton()
  let live=mode==='live';document.body.classList.toggle('live',live);$('menu').hidden=live;$('pause').hidden=!live;touchUI();$('chat').hidden=false
  $('label').textContent=mode==='pause'?'RESUME':mode==='over'?'RETRY':'PLAY'
  $('best').textContent='BEST '+best
@@ -352,22 +392,24 @@ function ui(){
  if(mode==='menu')$('line').textContent='Bet you can’t reach floor 20, '+avatar+'!'
 }
 ui()
-function start(){
+function start(chosen){
  if(mode==='menu'&&kind==='Online'&&!player){hub(false);return}
  if(mode==='live')return
  if(mode==='over'&&kind==='Online'){home();hub(false);return}
  if(mode==='pause'){mode='live';ui();return}
- let resumeAt=mode==='over'&&kind==='Casual'?checkpoint:0; x=y=vx=vy=score=high=elapsed=combo=cam=0;last=-5;grace=.09;buffer=.15;near=false
+ let resumeAt=mode==='over'&&kind==='Casual'?checkpoint:0
+ if(allowsCheckpoint()&&Number.isSafeInteger(chosen)&&chosen>=0&&chosen<=unlocked&&chosen%50===0)resumeAt=chosen
+ originFloor=resumeAt; x=y=vx=vy=score=high=elapsed=combo=cam=0;last=-5;grace=.09;buffer=.15;near=false
  plats=[{x:0,y:0,w:420,n:0},{x:52,y:78,w:160,n:1}];ground=plats[0];mode='live';ui();stage=-1;dust=[];spin=flight=squash=wind=beat=0;facing=1;newRun(resumeAt);scenery();say('start');beep(350,550)
 }
 function pause(){if(mode==='live'){mode='pause';ui();music()}else if(mode==='pause')start()}
 function newRun(n){
  runDay=day();serial++;raceEnd='';lost=false;fly=saves=until=0;checkpoint=high=n;other=null
  seed=kind==='Daily'?Number(runDay.replaceAll('-','')):kind==='Online'?raceSeed:271828
- if(n){plats=[{x:0,y:n*78,n,w:260}];ground=plats[0];y=cam=n*78}
- partner={x:-40,y:0,vx:0,vy:0,high:0,ground:plats[0],grace:.09,down:false,boost:0,auto:true}
+ if(n){plats=[{x:0,y:n*78,n,w:310},{x:52,y:(n+1)*78,n:n+1,w:160}];ground=plats[0];y=cam=n*78}
+ partner={x:-40,y:n*78,vx:0,vy:0,high:n,ground:plats[0],grace:.09,down:false,boost:0,auto:true}
  history=[];ghostData=[];personal=0
- if(kind==='Classic')try{const old=JSON.parse(localStorage.flightGhost);if(old){ghostData=old.data;personal=old.score}}catch{}
+ if(kind==='Classic'&&!originFloor)try{const old=JSON.parse(localStorage.flightGhost);if(old){ghostData=old.data;personal=old.score}}catch{}
  if(kind==='Online'){nextSync=0;waiting=true;elapsed=0;message('Waiting for rival…',999)}
 }
 function populate(){
@@ -385,7 +427,7 @@ function finish(result=''){
  raceEnd=result;mode='over';let record=score>best;best=Math.max(best,score)
  if(kind==='Online'&&!result)syncRace('fell')
  gear.runs.push({hero:avatar,kind,floor:high,score});gear.runs.sort((a,b)=>b.score-a.score);gear.runs.length=Math.min(gear.runs.length,5);save()
- try{localStorage.skyBest=best;if(kind==='Classic'&&score>personal)localStorage.flightGhost=JSON.stringify({score,data:history})}catch{}
+ try{localStorage.skyBest=best;if(kind==='Classic'&&!originFloor&&score>personal)localStorage.flightGhost=JSON.stringify({score,data:history})}catch{}
  ui();music();say(record?'record':'fall');beep(380,60,.5)
 }
 function climb(p,q){
@@ -403,11 +445,16 @@ function climb(p,q){
  combo=elapsed-last<2.1?Math.min(10,combo+1):1;last=elapsed
  score+=gain*10*combo
  let milestone=Math.floor(high/10)<Math.floor(p.n/10);high=p.n;scenery()
- if(kind==='Casual'&&high>=checkpoint+50){checkpoint=Math.floor(high/50)*50;message('Checkpoint · '+checkpoint)}
+
  if(kind==='Daily'&&high>=40&&gear.day!==runDay){gear.day=runDay;gear.coins+=25;award(6);save();message('Daily clear · +25 wool')}
  if(high>=1)award(0);if(combo>=5)award(1);if(high>=50)award(2)
  if(gain>=4){message((gain>=7?'Double flip':'Sky spin')+' · +'+gain+' floors');say('trick')}
  else if(milestone)say('milestone');else if(near)say('close');else if(combo>=3&&clock-commentTime>4)say('combo')
+ if(high>=checkpoint+50){
+  checkpoint=Math.floor(high/50)*50
+  bank(checkpoint)
+  message('Floor '+checkpoint+(localOnly?' · Session checkpoint':' · Checkpoint saved'),2.4)
+ }
  beep(440+combo*45,640+combo*45,.09)
 }
 function move(q,dt){
@@ -456,7 +503,7 @@ function tick(dt){
  }
  if(duo()&&!partner.down&&!raceEnd){partner.second=true;move(partner,dt)}
  buffer-=dt
- if(kind==='Classic'&&history.length<18000&&history.length<=elapsed*10)history.push([Math.round(x),Math.round(y)])
+ if(kind==='Classic'&&!originFloor&&history.length<18000&&history.length<=elapsed*10)history.push([Math.round(x),Math.round(y)])
  let top=duo()?Math.max(y,partner.y):y
  cam=Math.max(cam+(elapsed>3?dt*Math.min(105,18+elapsed*.8):0),top-base*(duo()?.7:.53)/S)
  if(y<cam-5)near=true
@@ -504,7 +551,7 @@ for(const id of ['quiet','calm','voice','ghost']){
 $('prefs').onclose=()=>{try{localStorage.skytalk=$('talk').value}catch{}}
 $('sound').onclick=()=>{muted=!muted;music();$('sound').style.opacity=muted?.5:1;$('sound').setAttribute('aria-pressed',String(muted));beep(350,650)}
 function key(k){if(duo()&&['KeyA','KeyD','KeyW'].includes(k))return k;return ({KeyA:'ArrowLeft',KeyD:'ArrowRight',KeyW:'Space',ArrowUp:'Space'})[k]||k}
-onkeydown=e=>{if($('prefs').open||$('hub').open||$('guide').open)return;let k=key(e.code);if(!['KeyA','KeyD','KeyW','Space','ArrowLeft','ArrowRight','Escape','KeyP','Enter'].includes(k))return;if(e.code==='Enter'&&e.target.tagName==='BUTTON')return;e.preventDefault();if(e.repeat)return;if(['Escape','KeyP'].includes(k))return pause();if(k==='Space'||k==='Enter'){if(mode!=='live'){start();if(mode==='live'&&k==='Space')keys.add(k);return}buffer=.14}keys.add(k)}
+onkeydown=e=>{if($('prefs').open||$('hub').open||$('guide').open||$('savesBox').open)return;let k=key(e.code);if(!['KeyA','KeyD','KeyW','Space','ArrowLeft','ArrowRight','Escape','KeyP','Enter'].includes(k))return;if(e.code==='Enter'&&e.target.tagName==='BUTTON')return;e.preventDefault();if(e.repeat)return;if(['Escape','KeyP'].includes(k))return pause();if(k==='Space'||k==='Enter'){if(mode!=='live'){start();if(mode==='live'&&k==='Space')keys.add(k);return}buffer=.14}keys.add(k)}
 onkeyup=e=>keys.delete(key(e.code));onblur=()=>{keys.clear();if(mode==='live')pause()}
 for(const b of document.querySelectorAll('[data-key]')){
  b.onpointerdown=e=>{
