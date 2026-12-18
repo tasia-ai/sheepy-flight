@@ -8,10 +8,21 @@ input[type=checkbox]{display:inline;width:auto;accent-color:#58ebbe}dialog label
 @media(max-width:900px),(max-height:700px){#hint{display:none}#menu{gap:13px}#ribbon{top:72px;font-size:13px;padding:5px 10px}.live aside{top:auto;bottom:15%;left:50%;transform:translateX(-50%);pointer-events:none;max-width:88vw;width:max-content;padding:6px 12px;font-size:14px}.live aside canvas,.live aside b{display:none}#stats{font-size:13px;max-width:48vw}#stats svg{display:none}#chat{pointer-events:none}body:not(.live) aside{bottom:2vh;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw}}
 @media(max-height:630px){body:not(.live) aside{display:none}#menu{top:65%}}
 @media(max-height:450px){#menu{display:flex;top:76%}#play{width:128px;font-size:16px}#row button{font-size:12px;padding:4px}#row{gap:6px}}
+
+#touchMode{font:bold 15px monospace;padding:0 10px}
+#touchMode[aria-pressed=true],#touch button.held{background:#53efba;color:#13153d;border-color:#beffe6;box-shadow:0 0 0 3px #100e32,0 5px #100e32,inset 0 -4px #1eb495}
+#touch button{user-select:none;-webkit-touch-callout:none;touch-action:none}
+@media(max-width:560px){
+ nav{gap:7px}nav button{min-width:36px;height:40px;padding:3px}
+ #touchMode{font-size:13px;padding:0 5px}
+ #stats{max-width:calc(94vw - 219px);height:40px;font-size:12px;line-height:13px;overflow-wrap:anywhere}
+ #hint{display:block;font-size:12px;padding:5px}
+}
+@media(max-height:740px){#hint{display:none}}
 </style>
 <div id="sky"></div><canvas id="game"></canvas>
 <div class="panel" id="stats"><svg viewBox="0 0 24 24"><path d="M5 2h14v2h4v7h-3v2h-4v2h-2v4h5v3H5v-3h5v-4H8v-2H4v-2H1V4h4zm0 4H3v3h2v2h2V9H5zm14 0v3h-2v2h2V9h2V6z"/></svg><span id="best"></span></div>
-<nav><button id="pause" aria-label="Pause" hidden>Ⅱ</button><button id="sound" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M2 9h5l6-6v18l-6-6H2zM16 8h2v8h-2zM20 5h2v14h-2z"/></svg></button><button id="settings" aria-label="Settings"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 1h6v3l3 1 2-1 3 5-3 2v3l3 2-3 5-3-2-2 1v3H9v-3l-2-1-3 2-3-5 3-2v-3L1 9l3-5 2 1 3-1zm3 6a5 5 0 1 0 .01 10A5 5 0 0 0 12 7"/></svg></button></nav>
+<nav><button id="touchMode" aria-pressed="false">Touch off</button><button id="pause" aria-label="Pause" hidden>Ⅱ</button><button id="sound" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M2 9h5l6-6v18l-6-6H2zM16 8h2v8h-2zM20 5h2v14h-2z"/></svg></button><button id="settings" aria-label="Settings"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 1h6v3l3 1 2-1 3 5-3 2v3l3 2-3 5-3-2-2 1v3H9v-3l-2-1-3 2-3-5 3-2v-3L1 9l3-5 2 1 3-1zm3 6a5 5 0 1 0 .01 10A5 5 0 0 0 12 7"/></svg></button></nav>
 <section id="menu"><button id="play"><svg viewBox="0 0 24 24"><path d="M4 2h4v3h5v3h5v3h3v3h-3v3h-5v3H8v2H4z"/></svg><span id="label">PLAY</span></button><div id="row"><button id="options">Sheepy · Classic</button><button id="locker">Wool shop</button></div><div id="hint"><kbd>←</kbd> <kbd>→</kbd> Move　 <kbd>Space</kbd> Jump</div></section>
 <aside class="panel" id="chat"><canvas id="face" width="18" height="18"></canvas><div><b>TASIA AI</b><div id="line" aria-live="polite">Bet you can’t reach floor 20, Sheepy!</div></div></aside>
 <div id="touch" hidden><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button><button data-key="Space">JUMP</button></div>
@@ -19,4 +30,4 @@ input[type=checkbox]{display:inline;width:auto;accent-color:#58ebbe}dialog label
 <dialog id="hub" class="panel"></dialog>
 <dialog id="prefs"  class="panel"><form method="dialog">SETTINGS<p>Endless climb · New scenery every 20 floors. Run to jump higher. Chain quick landings to multiply points. Ride the gusts at the edges and stay above the bottom! P pauses.</p><label><input id="voice" type="checkbox"> Speak Tasia’s comments</label><label><input id="ghost" type="checkbox"> Race my best ghost</label><label>Tasia commentary URL<input type="url" id="talk" placeholder="https://…"></label><label><input id="quiet" type="checkbox"> Mute music</label><label><input id="calm" type="checkbox"> Reduce motion and particles</label>
 <details><summary>Commentary & photo credits</summary><p>Optional HTTPS endpoint with CORS. POST JSON includes event, floor, score and combo. Return {"comment":"…"} or OpenAI chat choices.</p><p>Ubuntu Wallpapers · © 2016–2025 Canonical Ltd and contributors. Big Dipper and Winter Grand Triangle by mizuno-as, Electric Veins of the Storm by vale1ntin0omf, Bluebells Suspended In Time by mendhak. Original files under <a style="color:#acf" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Weather and tint rendered separately.</p></details><button>Save & close</button></form></dialog>
-<script src="game.js?v=agi2"></script></html>
+<script src="game.js?v=touch1"></script></html>

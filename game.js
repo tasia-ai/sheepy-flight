@@ -1,4 +1,5 @@
-const $=id=>document.getElementById(id),c=$('game'),g=c.getContext('2d'),rand=Math.random,keys=new Set(),mobile=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
+const $=id=>document.getElementById(id),c=$('game'),g=c.getContext('2d'),rand=Math.random,keys=new Set()
+let mobile=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
 let W,H,S,base,mode='menu',score=0,high=0,combo=0,best=0,x,y,vx,vy,cam,plats,ground,buffer,grace,elapsed,last,clock=0,muted=false,audio,seq=0,scene=0,skyId=0,commentTime=0,near=false
 try{best=+localStorage.skyBest||0;for(let id of ['talk'])$(id).value=localStorage['sky'+id]||''}catch{}
 const pal={k:'#171434',v:'#43345e',w:'#fffdf1',s:'#c4cee9',d:'#8e90bf',p:'#ff8ca8',r:'#ee3863',a:'#ffba51',b:'#7c58cb',l:'#d29bff',m:'#57f7e3'}
@@ -36,6 +37,26 @@ function ledge(X,Y,w,h,seed){
  r(z,0,w-2*z,1.8*z,'#fff');r(2*z,-.48*z,w-4*z,z,'#fff')
 }
 function resize(){W=innerWidth;H=innerHeight;c.width=W;c.height=H;S=Math.min(W/420,H/650);base=H-(mobile?106:52)}
+try{const choice=localStorage.getItem('sheepyTouch');if(choice!==null)mobile=choice==='on'}catch{}
+const touchKeys=new Map(), keyboardHint=$('hint').innerHTML
+function touchUI(){
+ $('touchMode').textContent=mobile?'Touch on':'Touch off'
+ $('touchMode').setAttribute('aria-pressed',String(mobile))
+ $('touch').hidden=mode!=='live'||!mobile
+ if(mobile)$('hint').textContent='Hold ◀ or ▶ to run · Tap JUMP'
+ else $('hint').innerHTML=keyboardHint
+}
+function releaseTouch(id){
+ const b=touchKeys.get(id);if(!b)return
+ touchKeys.delete(id)
+ if(![...touchKeys.values()].includes(b)){keys.delete(b.dataset.key);b.classList.remove('held')}
+}
+function clearTouch(){for(const id of touchKeys.keys())releaseTouch(id)}
+$('touchMode').onclick=()=>{
+ clearTouch();mobile=!mobile
+ try{localStorage.setItem('sheepyTouch',mobile?'on':'off')}catch{}
+ resize();touchUI()
+}
 onresize=resize;resize()
 function beep(f,end,len=.12){if(muted||!window.AudioContext)return;try{audio??=new AudioContext();audio.resume();let o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime;o.type='triangle';o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(end,t+len);v.gain.value=.16;v.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(v).connect(audio.destination);o.start();o.stop(t+len)}catch{}}
 const post=async(id,payload,ms)=>{let url=new URL($(id).value);if(url.protocol!=='https:'||url.username||url.password)throw Error();let res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(ms),credentials:'omit'});if(!res.ok)throw Error();return res}
@@ -319,11 +340,11 @@ async function syncRace(action='tick'){
  finally{busy=false}
 }
 function ui(){
- let live=mode==='live';document.body.classList.toggle('live',live);$('menu').hidden=live;$('pause').hidden=!live;$('touch').hidden=!live||!mobile;$('chat').hidden=false
+ let live=mode==='live';document.body.classList.toggle('live',live);$('menu').hidden=live;$('pause').hidden=!live;touchUI();$('chat').hidden=false
  $('label').textContent=mode==='pause'?'RESUME':mode==='over'?'RETRY':'PLAY'
  $('best').textContent='BEST '+best
  if(mobile)$('hint').textContent='Hold ◀ or ▶ to run · Tap JUMP'
- if(!live)keys.clear()
+ if(!live){clearTouch();keys.clear()}
  $('ribbon').hidden=!live;$('msg').hidden=!live
  $('options').textContent=mode==='menu'?avatar+' · '+kind:'Main menu'
  $('locker').hidden=mode!=='menu'
@@ -485,4 +506,13 @@ $('sound').onclick=()=>{muted=!muted;music();$('sound').style.opacity=muted?.5:1
 function key(k){if(duo()&&['KeyA','KeyD','KeyW'].includes(k))return k;return ({KeyA:'ArrowLeft',KeyD:'ArrowRight',KeyW:'Space',ArrowUp:'Space'})[k]||k}
 onkeydown=e=>{if($('prefs').open||$('hub').open)return;let k=key(e.code);if(!['KeyA','KeyD','KeyW','Space','ArrowLeft','ArrowRight','Escape','KeyP','Enter'].includes(k))return;if(e.code==='Enter'&&e.target.tagName==='BUTTON')return;e.preventDefault();if(e.repeat)return;if(['Escape','KeyP'].includes(k))return pause();if(k==='Space'||k==='Enter'){if(mode!=='live')return start();buffer=.14}keys.add(k)}
 onkeyup=e=>keys.delete(key(e.code));onblur=()=>{keys.clear();if(mode==='live')pause()}
-for(let b of document.querySelectorAll('[data-key]')){b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.key);if(b.dataset.key==='Space')buffer=.15};b.onlostpointercapture=()=>keys.delete(b.dataset.key)}
+for(const b of document.querySelectorAll('[data-key]')){
+ b.onpointerdown=e=>{
+  if(!mobile||mode!=='live')return
+  e.preventDefault();b.setPointerCapture(e.pointerId)
+  touchKeys.set(e.pointerId,b);b.classList.add('held')
+  keys.add(b.dataset.key);if(b.dataset.key==='Space')buffer=.15
+ }
+ b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>releaseTouch(e.pointerId)
+ b.oncontextmenu=e=>e.preventDefault()
+}
