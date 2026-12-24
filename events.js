@@ -1,4 +1,23 @@
 function paintSeason(ctx,w,h,time,theme,strength,still=false,lite=false){
+ if(theme==='christmas'){
+  paintSeason(ctx,w,h,time,'winter',strength,still,lite)
+  const count=Math.max(8,Math.ceil(w/29)),step=w/count
+  const bulbs=['#ff526e','#ffda54','#52ffaf','#7ddcff','#ff84ce']
+  ctx.save()
+  for(let i=0;i<count;i++){
+   const x=Math.round((i+.5)*step),y=Math.round(6+12*Math.sin(Math.PI*x/w*3)**2)
+   ctx.globalAlpha=.9;ctx.fillStyle='#15364b'
+   ctx.fillRect(x-Math.ceil(step/2),y,Math.ceil(step)+1,2)
+   ctx.fillRect(x-2,y,4,5)
+   ctx.fillStyle=bulbs[i%bulbs.length]
+   const glow=still?.9:.78+.21*Math.sin(2*time+i*1.7)
+   if(!lite){ctx.globalAlpha=glow*.19;ctx.fillRect(x-7,y+1,14,14)}
+   ctx.globalAlpha=glow;ctx.fillRect(x-3,y+5,6,6);ctx.fillRect(x-2,y+11,4,2)
+   ctx.fillStyle='#fff';ctx.fillRect(x-1,y+6,2,3)
+  }
+  ctx.restore()
+  return
+ }
  const shades={winter:'#71bdff',spring:'#ff88b4',summer:'#ffbe48',autumn:'#f88832',spooky:'#a557ef',festive:'#30dfad'}
  if(!shades[theme])return
  const t=still?0:time,unit=Math.max(1,Math.min(w/220,h/135,3))

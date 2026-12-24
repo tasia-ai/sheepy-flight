@@ -118,7 +118,7 @@ async function manage(req,env){
   }
   const value=typeof content==='string'?content.trim().replace(/\s+/gu,' '):''
   if(!value||value.length>140||/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/u.test(value))return reply({error:'Invalid content'},400)
-  if(channel==='season'&&(!['winter','spring','summer','autumn','spooky','festive'].includes(value)||![1,2,3].includes(intensity)))return reply({error:'Invalid effect'},400)
+  if(channel==='season'&&(!['winter','spring','summer','autumn','spooky','festive','christmas'].includes(value)||![1,2,3].includes(intensity)))return reply({error:'Invalid effect'},400)
   const args=[crypto.randomUUID(),value,channel==='season'?intensity:0,now,now+minutes*60000,channel]
   const result=await db.prepare('INSERT INTO live_events (revision,content,intensity,created,expires,channel) VALUES(?,?,?,?,?,?) ON CONFLICT(channel) DO UPDATE SET revision=excluded.revision,content=excluded.content,intensity=excluded.intensity,created=excluded.created,expires=excluded.expires WHERE live_events.revision=? OR live_events.expires<=?').bind(...args,typeof revision==='string'?revision:'',now).run()
   return reply({changed:result.meta.changes})
