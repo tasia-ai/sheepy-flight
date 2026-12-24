@@ -215,7 +215,7 @@ function home(){
 avatar=gear.hero||'Sheepy'
 $('options').onclick=()=>mode==='menu'?hub(false):home()
 $('locker').onclick=()=>hub(true)
-const tips={Classic:'Climb forever. Build speed and chain landings to launch higher.',Casual:'Retry from your last 50-floor checkpoint.',Daily:'Reach floor 40 on today’s UTC course to earn 25 wool once.',Rescue:'Two players, one keyboard. Land higher within 4 seconds to pull your friend back.',Race:'Two players, one keyboard. First to 50 wins. A fall ends the race.',Online:'Match room codes to race to floor 50. Requires a connected race server.'}
+const tips={Sprint:'Race to floor 30. Gold within 14s, silver within 21s. Beat your ghost and compare splits every 10 floors.',Classic:'Climb forever. Build speed and chain landings to launch higher.',Casual:'Retry from your last 50-floor checkpoint.',Daily:'Reach floor 40 on today’s UTC course to earn 25 wool once.',Rescue:'Two players, one keyboard. Land higher within 4 seconds to pull your friend back.',Race:'Two players, one keyboard. First to 50 wins. A fall ends the race.',Online:'Match room codes to race to floor 50. Requires a connected race server.'}
 function hub(shop){
  const el=$('hub'),pair=s=>'<div class="pair">'+s+'</div>',btn=(id,t,on)=>'<button data-op="'+id+'" class="'+(on?'chosen':'')+'">'+t+'</button>'
  let html='<h2>'+(shop?'Wool shop · '+gear.coins:'Choose your climb')+'</h2>'
@@ -223,6 +223,7 @@ function hub(shop){
   html+='<label>Player 1<select id="playerOne">'+roster.filter(available).map(n=>'<option '+(n===avatar?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'
   if(duo())html+='<label>Player 2<select id="playerTwo">'+(teammates().length?teammates():['Sheepy']).map(n=>'<option '+(n===mate()?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'
   html+=btn('heroes','Heroes · '+roster.filter(available).length+'/15',false)
+  if(kind==='Sprint'&&gear.sprint)html+='<p>Personal best · '+timeLabel(gear.sprint.ms)+' · '+medalFor(gear.sprint.ms)+'</p>'
   html+=pair(Object.keys(tips).map(n=>btn(n,n,n===kind)).join(''))+'<p>'+tips[kind]+'</p>'
   if(duo())html+='<p>P1 '+avatar+' uses ← → and ↑ or Space. P2 uses A D and W.</p>'
   if(kind==='Online')html+='<label>Race service URL<input id="host" type="url" placeholder="https://…/race.php"></label><label>Room code<input id="room" maxlength="24" placeholder="4–24 letters or numbers"></label><p>Joining sends a random player ID, position, score and character to this server. Scores appear on its shared board.</p><p id="onlineStatus"></p>'
@@ -311,11 +312,11 @@ function extras(scr){
  }
  if(kind==='Online'&&other)render(other.x,other.y,other.hero,.75)
  let a=ghostData[Math.floor(elapsed*10)]
- if(!duo()&&$('ghost').checked&&a)render(a[0],a[1],avatar,.32)
+ if(!duo()&&(kind==='Sprint'||$('ghost').checked)&&a)render(a[0],a[1],avatar,.32)
 }
 function hud(){
- $('biome').textContent=world[0]+' · '+gear.coins+' wool'+(duo()?' · P2 F'+partner.high:kind==='Online'?' · Rival '+(other?'F'+other.high:'…'):'')
- $('power').style.width=Math.min(100,combo*10)+'%'
+ $('biome').textContent=kind==='Sprint'?'SPRINT · '+timeLabel(elapsed*1000)+' · '+high+'/30':world[0]+' · '+gear.coins+' wool'+(duo()?' · P2 F'+partner.high:kind==='Online'?' · Rival '+(other?'F'+other.high:'…'):'')
+ $('power').style.width=Math.min(100,kind==='Sprint'?high/30*100:combo*10)+'%'
  $('msg').textContent=lost||partner?.down?'Climb to rescue! '+Math.ceil(saves):fly>0?'Pizza flight '+Math.ceil(fly):elapsed<until?notice:''
 }
 let waiting=false,raceSeed=0,nextSync=0,busy=false,player='',rivalSeen=false
@@ -389,7 +390,7 @@ function selectHero(name){
 }
 function heroGallery(){
  const next=roster.findIndex(n=>!available(n))
- return '<h2>Heroes · '+roster.filter(available).length+'/'+roster.length+'</h2><p>Best floor '+stats.peak+' · '+(next<0?'All heroes unlocked!':'Next up — '+roster[next]+' at F'+heroFloors[next])+'</p><p class="trait">Abilities work on climbs, outside duels and races.</p><div class="heroes">'+roster.map((n,i)=>
+ return '<h2>Heroes · '+roster.filter(available).length+'/'+roster.length+'</h2><p>Best floor '+stats.peak+' · '+(next<0?'All heroes unlocked!':'Next up — '+roster[next]+' at F'+heroFloors[next])+'</p><p class="trait">Abilities work on climbs, outside duels, Sprint and races.</p><div class="heroes">'+roster.map((n,i)=>
  '<button data-hero="'+i+'" '+(available(n)?'':'disabled')+' aria-pressed="'+(avatar===n)+'"><canvas id="portrait'+i+'" width="94" height="84"></canvas>'+n+'<span>'+abilities[n][0]+'</span><span class="desc">'+abilities[n][1]+'</span><small>'+(avatar===n?'✓ Playing':available(n)?'Choose':'Floor '+heroFloors[i])+'</small></button>').join('')+'</div>'
 }
 function portraits(){
@@ -500,7 +501,7 @@ $('giftBtn').onclick=()=>journal('Daily')
 let boss=null,roomGame=null,pizza=0,hearts=0,carry=0,hug=0,superTime=0,gust=0,clockSave=0,friendDance=0,prizeToast='',prizeEnd=0
 let powers,pressed=[false,false]
 const cooperative=()=>kind==='Rescue'
-const adventure=()=>!['Race','Online'].includes(kind)
+const adventure=()=>!['Race','Online','Sprint'].includes(kind)
 const pickups=['','🪙','🍕','🧲','🛡️','🪽','🚀','💗','🌀']
 function resetExpansion(n){
  runMate=duo()?preferredMate():null
@@ -514,6 +515,7 @@ function resetExpansion(n){
  save()
 }
 function itemFor(n){
+ if(kind==='Sprint')return 0
  if(!adventure())return n%17===0?2:n%2===0?1:0
  if(n%37===13)return 8
  if(n%17===0)return 2
@@ -802,6 +804,9 @@ $('savesBtn').onclick=()=>{
  $('savesBox').showModal();list.scrollTop=0
 }
 function ui(){
+ $('results').hidden=mode!=='over'
+ document.body.classList.toggle('finished',mode==='over')
+ $('sprintBtn').hidden=mode!=='menu'
  $('more').hidden=mode!=='menu'&&mode!=='over';$('install').hidden=mode==='over'
  saveButton()
  let live=mode==='live';document.body.classList.toggle('live',live);$('menu').hidden=live;$('pause').hidden=!live;touchUI();$('chat').hidden=false
@@ -818,6 +823,7 @@ function ui(){
 }
 ui()
 function start(chosen){
+ if(mode!=='pause'&&mode!=='live'&&gear.nick===undefined){playerSetup(()=>start(chosen));return}
  if(mode==='menu'&&kind==='Online'&&!player){hub(false);return}
  if(mode==='live')return
  if(mode==='over'&&kind==='Online'){home();hub(false);return}
@@ -829,12 +835,13 @@ function start(chosen){
 }
 function pause(){if(mode==='live'){mode='pause';ui();music()}else if(mode==='pause')start()}
 function newRun(n){
+ splitTimes=[];runCoins=gear.coins;runChain=0;runJumps=stats.jumps
  resetExpansion(n);runDay=day();serial++;raceEnd='';lost=false;fly=saves=until=0;checkpoint=high=n;other=null
  seed=kind==='Daily'?Number(runDay.replaceAll('-','')):kind==='Online'?raceSeed:271828
  if(n){plats=[{x:0,y:n*78,n,w:310},{x:52,y:(n+1)*78,n:n+1,w:160}];ground=plats[0];y=cam=n*78}
  partner={x:-40,y:n*78,vx:0,vy:0,high:n,ground:plats[0],grace:.09,down:false,boost:0,auto:true}
  if(adventure()&&n&&n%100===0&&n%500!==0&&!gear.duels?.includes(n))bossStart(n)
- history=[];ghostData=[];personal=0
+ history=[];ghostData=kind==='Sprint'?gear.sprint?.ghost||[]:[];personal=0
  if(kind==='Classic'&&!originFloor)try{const old=JSON.parse(localStorage.flightGhost);if(old){ghostData=old.data;personal=old.score}}catch{}
  if(kind==='Online'){nextSync=0;waiting=true;elapsed=0;message('Waiting for rival…',999)}
 }
@@ -852,6 +859,7 @@ function finish(result=''){
  if(mode!=='live')return
  raceEnd=result;mode='over';let record=score>best;best=Math.max(best,score)
  if(kind==='Online'&&!result)syncRace('fell')
+ endSummary()
  if(kind==='Classic'&&!originFloor&&score>0){
   gear.latest={score,floor:high,hero:avatar}
   if(!gear.ranked||score>gear.ranked.score)gear.ranked=gear.latest
@@ -871,10 +879,10 @@ function climb(p,q){
   stats.rescues++;saves=0;award(4);say('rescue')
  }
  if(p.n<=high)return
- const gain=p.n-high
+ const gain=(kind==='Sprint'?Math.min(30,p.n):p.n)-high
  combo=elapsed-last<2.1?Math.min(10,combo+1):1;last=elapsed
  score+=gain*10*combo
- let milestone=Math.floor(high/10)<Math.floor(p.n/10);high=p.n;scenery()
+ let milestone=Math.floor(high/10)<Math.floor(p.n/10);high+=gain;runChain=Math.max(runChain,combo);scenery()
 
  if(kind==='Daily'&&high>=40&&gear.day!==runDay){gear.day=runDay;gear.coins+=25;award(6);save();message('Daily clear · +25 wool')}
  if(high>=1)award(0);if(combo>=5)award(1);if(high>=50)award(2)
@@ -886,6 +894,7 @@ function climb(p,q){
   message('Floor '+checkpoint+(localOnly?' · Session checkpoint':' · Checkpoint saved'),2.4)
  }
  milestoneEvent(high-gain)
+ if(kind==='Sprint'){sprintSplit(high-gain);if(high>=30)raceEnd="Finish!"}
  beep(440+combo*45,640+combo*45,.09)
 }
 function move(q,dt){
@@ -953,7 +962,7 @@ function tick(dt){
  if(duo()&&!partner.down&&!raceEnd&&carry!==1){partner.second=true;move(partner,dt)}
  if(boss?.arena)return
  together();buffer-=dt
- if(kind==='Classic'&&!originFloor&&history.length<18000&&history.length<=elapsed*10)history.push([Math.round(x),Math.round(y)])
+ if((kind==='Classic'||kind==='Sprint')&&!originFloor&&history.length<18000&&history.length<=elapsed*10)history.push([Math.round(x),Math.round(y)])
  let top=duo()?Math.max(y,partner.y):y
  cam=Math.max(cam+(elapsed>3?dt*Math.min(105,18+elapsed*.8):0),top-base*(duo()?.7:.53)/S)
  if(y<cam-5)near=true
@@ -987,6 +996,7 @@ function draw(){
  overlay(scr);hud();effectsHUD();if(clock-commentTime>3.5)$('chat').hidden=true
  }else{
  g.fillStyle='#100e36ae';g.fillRect(0,0,W,H)
+ if(mode==='over')return
  title(mode==='over'?'GAME':'PAUSE',H*.31,Math.min(W/36,H/67))
  if(mode==='over')title('OVER',H*.445,Math.min(W/36,H/67),true)
  g.textAlign='center';g.fillStyle='white';g.font='bold '+Math.min(26,W/17)+'px monospace';g.fillText((raceEnd?raceEnd+' · ':'')+'FLOOR '+high+'   SCORE '+score,W/2,H*.57,W*.94)
@@ -996,6 +1006,7 @@ function draw(){
 let prev=0
 function frame(t){let dt=Math.min(.06,(t-prev)/1000);prev=t;if(mode==='live'||mode==='menu')weatherTime+=dt;clock=t/1000;music();if(mode==="menu"&&clock-idle>30){idle=clock;say("idle")}while(dt>0&&mode==='live'){let step=Math.min(dt,.008);tick(step);dt-=step}draw();requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
+$('sprintBtn').onclick=()=>{kind='Sprint';ui();start(0)}
 $('play').onclick=start;$('pause').onclick=pause
 $('settings').onclick=()=>{if(mode==='live')pause();$('prefs').showModal()}
 for(const id of ['quiet','calm','voice','ghost']){

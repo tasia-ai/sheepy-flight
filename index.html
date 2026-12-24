@@ -100,13 +100,26 @@ input[type=checkbox]{display:inline;width:auto;accent-color:#58ebbe}dialog label
 #journal .heroes :disabled{opacity:.94}
 @media(max-width:900px),(max-height:700px){#more{top:43%;gap:8px}#more button{height:34px;font-size:12px;padding:0 6px}}
 @media(max-height:550px){#more{top:110px}#more button{height:28px}}
+#community .primary,#sprintBtn{background:#5ff4c3;color:#171434!important;border-color:#dcfff8}
+#community input,#community select{padding:10px 12px;color:#fff;background:#2c2450;border-radius:8px;font:bold 16px monospace;border:2px solid #8a81cc}
+#community input{user-select:text;touch-action:auto}
+#rows li.mine{color:#69ffce;background:#413476}
+#results{position:absolute;left:50%;top:35%;width:min(92vw,440px);transform:translate(-50%,-50%);text-align:center;padding:clamp(10px,2vh,22px);font:700 clamp(12px,3.3vw,16px) monospace}
+#resultTitle{margin:8px auto;font:900 clamp(21px,5vw,32px) monospace;color:#ffdd73}
+#postState,#resultTop{color:#6bffdd}
+#breakdown{font-size:14px;color:#d9d4fa;margin:10px auto}
+.finished #menu{top:64%}
+.finished #more{top:calc(clamp(16px,3vw,34px) + 60px);left:auto;right:3vw}
+.finished #chat,.finished #hint{display:none}
+@media(max-height:650px){#results{top:40%;padding:8px}#resultTitle,#breakdown{margin:4px}#resultTitle{font-size:20px}.finished #menu{top:72%}}
+@media(max-height:470px){#results{top:42%;max-width:60vw;font-size:12px}.finished #menu{top:77%}#breakdown{font-size:11px}}
 </style>
 <div id="sky"></div><canvas id="game"></canvas>
 <div class="panel" id="stats"><svg viewBox="0 0 24 24"><path d="M5 2h14v2h4v7h-3v2h-4v2h-2v4h5v3H5v-3h5v-4H8v-2H4v-2H1V4h4zm0 4H3v3h2v2h2V9H5zm14 0v3h-2v2h2V9h2V6z"/></svg><span id="best"></span></div>
 <button hidden id="savesBtn">Checkpoints</button>
 <dialog id="savesBox" class="panel" aria-labelledby="saveTitle"><h2 id="saveTitle">Choose a starting floor</h2>
 <p id="savesInfo"></p><div id="floors"></div><form method="dialog"><button>Back</button></form></dialog>
-<div id="more"><button id="globalBtn">Top 10</button><button id="install">Install</button></div><dialog class="panel" id="community" aria-label="Sheepy Flight"></dialog><div id="tools"><button id="logBtn">Awards</button><button id="styleBtn">Heroes</button><button id="giftBtn">Daily gift</button></div>
+<section id="results" class="panel" hidden><div id="resultTop"></div><h2 id="resultTitle"></h2><div id="recap"></div><p id="breakdown"></p><div id="postState" role="status"></div></section><div id="more"><button id="sprintBtn">Sprint</button><button id="globalBtn">Top 10</button><button id="install">Install</button></div><dialog class="panel" id="community" aria-label="Sheepy Flight"></dialog><div id="tools"><button id="logBtn">Awards</button><button id="styleBtn">Heroes</button><button id="giftBtn">Daily gift</button></div>
 <dialog id="journal" aria-label="Player journal" class="panel"></dialog><div id="buffs"></div><div id="medal" aria-live="polite"></div>
 <nav><button id="touchMode" aria-pressed="false">Touch off</button><button id="pause" aria-label="Pause" hidden>Ⅱ</button><button id="sound" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M2 9h5l6-6v18l-6-6H2zM16 8h2v8h-2zM20 5h2v14h-2z"/></svg></button><button id="settings" aria-label="Settings"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 1h6v3l3 1 2-1 3 5-3 2v3l3 2-3 5-3-2-2 1v3H9v-3l-2-1-3 2-3-5 3-2v-3L1 9l3-5 2 1 3-1zm3 6a5 5 0 1 0 .01 10A5 5 0 0 0 12 7"/></svg></button></nav>
 <section id="menu"><button id="play"><svg viewBox="0 0 24 24"><path d="M4 2h4v3h5v3h5v3h3v3h-3v3h-5v3H8v2H4z"/></svg><span id="label">PLAY</span></button><div id="row"><button id="options">Sheepy · Classic</button><button id="help">How to play</button><button id="locker">Wool shop</button></div><div id="hint"><kbd>←</kbd> <kbd>→</kbd> Move　 <kbd>↑</kbd> Jump · hold to bounce</div></section>
@@ -120,7 +133,7 @@ input[type=checkbox]{display:inline;width:auto;accent-color:#58ebbe}dialog label
 <p><kbd>↑</kbd> <strong>Jump</strong> · Hold to bounce on landing.<br><kbd>←</kbd> <kbd>→</kbd> <strong>Move</strong> · Steer in midair.<br><kbd>P</kbd> Pause or resume.</p>
 <p>You can also jump with <kbd>Space</kbd> or <kbd>W</kbd> and move with <kbd>A</kbd> <kbd>D</kbd> in solo play.</p>
 <p>Run before jumping to skip floors. Chain quick landings for up to 10× points. Gusts at the edges bounce you back.</p>
-<p>Start as Sheepy. Climb to floor 5 for Agi, then open Heroes from the main menu to choose a hero or check the next unlock. Progress stays on this browser.</p><details><summary>Power-ups and hazards</summary><p>🧲 Pull in coins for 10 seconds. 🛡️ Survive one fall or lightning strike. 🪽 Tap jump again in midair for an extra jump. 🚀 Boost jumps for 7 seconds. Watch the wind direction and steer clear of ⚡.</p></details>
+<p>Start as Sheepy. Climb to floor 5 for Agi, then open Heroes from the main menu to choose a hero or check the next unlock. Progress stays on this browser.</p><details><summary>Sprint and global scores</summary><p>Race to floor 30 on a fixed course. Beat your personal ghost, with time checks at floors 10 and 20. Finish within 14 seconds for gold or 21 for silver. Set your nickname in Top 10. Only finished sprints rank. Other modes post automatically after climbing at least one floor.</p></details><details><summary>Power-ups and hazards</summary><p>🧲 Pull in coins for 10 seconds. 🛡️ Survive one fall or lightning strike. 🪽 Tap jump again in midair for an extra jump. 🚀 Boost jumps for 7 seconds. Watch the wind direction and steer clear of ⚡.</p></details>
 <details><summary>Treasure, portals and bosses</summary><p>Treasure rooms open at floors 25, 75, 125 and so on. Catch a 🌀 to visit the secret grotto. Move sideways to catch falling treasure. The gem unlocks a comet trail.</p><p>Every 100 floors a rival blocks the climb. Land on the mint strip on their head three times in 38 seconds for 35 wool. Watch for a yellow dash warning. Side hits cost one of three shared hearts. Every 500 floors giant Tasia takes three pizza slices or chases you. Bounce on her head once or climb 16 floors to escape. Races skip bosses.</p></details>
 <details><summary>Friendship in Rescue</summary><p>Stand together. Player 1 holds ↓ or Player 2 holds S to carry the other player. Release to separate. Three 💗 launch both of you. Meet at checkpoints for a hug. Two hugs unlock a dance.</p></details>
 <details><summary>Checkpoints</summary><p>Land at or above each 50th floor to save it on this browser. Use Checkpoints on the menu or after a fall to start Classic, Casual or Rescue from an unlocked floor. Your score and combo start fresh. Daily and races always start at zero.</p></details>
@@ -130,4 +143,4 @@ input[type=checkbox]{display:inline;width:auto;accent-color:#58ebbe}dialog label
 <button autofocus>Got it</button></form></dialog>
 <dialog id="prefs"   class="panel"><form method="dialog">SETTINGS<p>Endless climb · New scenery every 20 floors. Run to jump higher. Chain quick landings to multiply points. Ride the gusts at the edges and stay above the bottom! P pauses.</p><label><input id="voice" type="checkbox"> Speak Tasia’s comments</label><label><input id="ghost" type="checkbox"> Race my best ghost</label><label>Tasia commentary URL<input type="url" id="talk" placeholder="https://…"></label><label><input id="quiet" type="checkbox"> Mute music</label><label><input id="calm" type="checkbox"> Reduce motion and particles</label>
 <details><summary>Commentary & photo credits</summary><p>Optional HTTPS endpoint with CORS. POST JSON includes event, floor, score and combo. Return {"comment":"…"} or OpenAI chat choices.</p><p>Ubuntu Wallpapers · © 2016–2025 Canonical Ltd and contributors. Big Dipper and Winter Grand Triangle by mizuno-as, Electric Veins of the Storm by vale1ntin0omf, Bluebells Suspended In Time by mendhak. Original files under <a style="color:#acf" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Weather and tint rendered separately.</p></details><button>Save & close</button></form></dialog>
-<script src="game.js?v=16"></script><script src="extras.js?v=16"></script></html>
+<script src="game.js?v=17"></script><script src="extras.js?v=17"></script></html>
