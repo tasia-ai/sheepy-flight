@@ -13,3 +13,7 @@ Apply 0001_races.sql after the initial schema. The same Worker handles /race and
 Rooms accept two random client IDs with a shared course seed. Positions are temporary. A match ends at floor 50, a fall, a departure, or a stale opponent. A completed code can be reused after eight seconds. Empty waiting rooms time out and old rows are pruned on new joins. Disconnect detection uses polling, so latency affects close finishes.
 
 Commentary uses the browser language model only when already available. Otherwise /comment returns rule-based reactions. The offline-only setting skips both paths.
+
+## Score moderation
+
+Apply 0002_moderation.sql before deploying the Worker. A separate owner-only application calls POST /manage server-to-server. Keep its audience owner-only. Configure the same randomly generated SHEEPY_ADMIN_SECRET in the two hosted secret stores. Never put this value in the game, repository or browser. Missing secrets disable management. Hiding a run excludes it from both public rankings and the race board without deleting it. A race closes only if its code and matching seed still identify an unfinished room.

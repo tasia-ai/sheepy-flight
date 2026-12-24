@@ -5,6 +5,7 @@ const headers={'Access-Control-Allow-Origin':allowed,'Access-Control-Allow-Metho
 const json=(data,status=200)=>Response.json(data,{headers,status})
 export default {async fetch(req,env){
  const url=new URL(req.url)
+ if(url.pathname==='/manage')return manage(req,env)
  if(url.pathname==='/')return Response.redirect(allowed+'/sheepy-flight/?v=19',302)
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers})
  if(['/race','/comment'].includes(url.pathname))return gameService(req,env.DB,url.pathname)
@@ -28,7 +29,7 @@ export default {async fetch(req,env){
  }
  if(req.method!=='GET')return json({error:'method'},405)
  const order=mode==='Sprint'?'ms ASC,created ASC':'score DESC,floor DESC,created ASC'
- const read=sort=>db.prepare('SELECT nickname AS login,score,floor,hero,ms,created FROM (SELECT *,ROW_NUMBER() OVER(PARTITION BY player ORDER BY '+sort+') AS n FROM runs WHERE mode=? AND created>=?) WHERE n=1 ORDER BY '+sort+' LIMIT 10').bind(mode,mode==='Daily'?Math.floor(now/86400000)*86400000:0)
+ const read=sort=>db.prepare('SELECT nickname AS login,score,floor,hero,ms,created FROM (SELECT *,ROW_NUMBER() OVER(PARTITION BY player ORDER BY '+sort+') AS n FROM runs WHERE id NOT IN (SELECT run_id FROM hidden_runs) AND mode=? AND created>=?) WHERE n=1 ORDER BY '+sort+' LIMIT 10').bind(mode,mode==='Daily'?Math.floor(now/86400000)*86400000:0)
  const rows=await db.batch([read(order),read('created DESC')])
  return json(rows.map(x=>x.results))
 }}
@@ -57,7 +58,7 @@ async function gameService(req,db,path){
   return json({comment:Object.hasOwn(lines,event)?lines[event]:'Up we go!'})
  }
  if(action==='board'){
-  const r=await db.prepare("SELECT hero, floor AS high, score FROM runs WHERE mode='Online' ORDER BY score DESC LIMIT 10").all()
+  const r=await db.prepare("SELECT hero, floor AS high, score FROM runs WHERE id NOT IN (SELECT run_id FROM hidden_runs) AND mode='Online' ORDER BY score DESC LIMIT 10").all()
   return json(r.results)
  }
  if(typeof room!=='string'||!/^[A-Z0-9]{4,24}$/.test(room)||typeof player!=='string'||!/^[a-f0-9-]{36}$/.test(player))return json({error:'code'},400)
@@ -93,4 +94,33 @@ async function gameService(req,db,path){
  if(!row)return json({error:'expired'},410)
  if(row.winner&&!row.ended)await db.prepare('UPDATE races SET ended=? WHERE room=? AND ended IS NULL AND winner=?').bind(now,room,row.winner).run()
  return json({other:JSON.parse(row.a===player?row.pos_b:row.pos_a),countdown:Math.max(0,row.start_at-now),result:row.winner?row.winner===player?'win':'loss':null})
+}
+
+async function manage(req,env){
+ const reply=(value,status=200)=>Response.json(value,{status,headers:{'Cache-Control':'no-store'}})
+ const secret=env.SHEEPY_ADMIN_SECRET
+ if(!secret||secret.length<48||req.headers.get('X-Sheepy-Admin')!==secret||req.method!=='POST')return reply({error:'Forbidden'},403)
+ const db=env.DB,now=Date.now()
+ const {action,id,room,seed,mode,query,view,page}=await req.json()
+ if(action==='hide'||action==='restore'){
+  if(typeof id!=='string'||!/^[-a-f0-9]{36}$/.test(id))return reply({error:'Invalid run'},400)
+  const stmt=action==='hide'?db.prepare('INSERT OR IGNORE INTO hidden_runs SELECT id,? FROM runs WHERE id=?').bind(now,id):db.prepare('DELETE FROM hidden_runs WHERE run_id=?').bind(id)
+  return reply({changed:(await stmt.run()).meta.changes})
+ }
+ if(action==='close'){
+  if(!Number.isInteger(seed)||typeof room!=='string'||!/^[A-Z0-9]{4,24}$/.test(room))return reply({error:'Invalid room'},400)
+  const r=await db.prepare('DELETE FROM races WHERE room=? AND seed=? AND winner IS NULL AND ended IS NULL').bind(room,seed).run()
+  return reply({changed:r.meta.changes})
+ }
+ if(action!=='list')return reply({error:'Unknown command'},400)
+ const offset=Number.isInteger(page)&&page>=0&&page<100000?page*25:0
+ const filter=modes.includes(mode)?mode:''
+ const search=typeof query==='string'?query.slice(0,40).normalize('NFKC').toLowerCase().trim():''
+ const scope=view==='hidden'?'h.run_id IS NOT NULL':view==='visible'?'h.run_id IS NULL':'1'
+ const items=await db.batch([
+  db.prepare('SELECT count(*) AS total,count(distinct player) AS players,count(CASE WHEN created>=? THEN 1 END) AS today,(SELECT count(*) FROM hidden_runs) AS hidden FROM runs').bind(now-86400000),
+  db.prepare('SELECT room,seed,b IS NOT NULL AS paired,max(seen_a,coalesce(seen_b,0)) AS seen FROM races WHERE winner IS NULL AND ended IS NULL AND max(seen_a,coalesce(seen_b,0))>? ORDER BY seen DESC LIMIT 101').bind(now-60000),
+  db.prepare('SELECT r.id,nickname,mode,score,floor,hero,ms,created,h.hidden_at FROM runs r LEFT JOIN hidden_runs h ON h.run_id=r.id WHERE '+scope+" AND (?='' OR mode=?) AND instr(player,?)>0 ORDER BY created DESC,id DESC LIMIT 26 OFFSET ?").bind(filter,filter,search,offset)
+ ])
+ return reply({stats:items[0].results[0],rooms:items[1].results,runs:items[2].results})
 }
