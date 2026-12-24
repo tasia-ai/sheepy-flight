@@ -360,6 +360,23 @@ gear.stats??={jumps:0,climb:0,time:0,peak:0,combo:0,runs:0,bosses:0,rooms:0,resc
 const stats=gear.stats
 stats.peak=Math.max(stats.peak,...gear.runs.map(r=>r.floor),0)
 gear.styles??={};gear.played??=[]
+const abilities={
+ 'Sheepy':['Wool parachute','Hold jump while falling to slow your descent.'],
+ 'Agi':['Air step','Tap jump again for a second jump after every takeoff.'],
+ 'Tasia':['Pizza jet','Pizza flights last twice as long.'],
+ 'Claus':['Hard hat','Start each climb with a shield against one hit or fall.'],
+ 'Marty Mouse':['Pocket magnet','Attract wool within 145 units throughout the climb.'],
+ 'Rex':['Dino springs','Every third takeoff gets a powerful vertical boost.'],
+ 'Missy':['Soft paws','Land on ledges from a little farther away.'],
+ 'Maddy':['Lucky heart','Earn two wool from every wool pickup.'],
+ 'Angel':['Guardian wings','Recover from one fall per climb without a shield.'],
+ 'Tom':['Storm runner','Ignore wind gusts in midair.'],
+ 'Sasa':['Ice cleats','Run and stop normally on slippery ice.'],
+ 'Annita':['Safe footing','Cracking platforms last four times longer.'],
+ 'Josie':['Lightning rod','Turn lightning strikes into a high jump.'],
+ 'Amber':['Turbo start','Accelerate faster on the ground and in the air.'],
+ 'Little Miss':['Moon boots','Jump higher on every takeoff.']
+}
 const heroFloors=[0,5,10,15,20,25,30,40,50,60,70,80,90,100,125]
 const available=n=>roster.includes(n)&&stats.peak>=heroFloors[roster.indexOf(n)]
 const teammates=()=>roster.filter(n=>available(n)&&n!==avatar)
@@ -372,8 +389,8 @@ function selectHero(name){
 }
 function heroGallery(){
  const next=roster.findIndex(n=>!available(n))
- return '<h2>Heroes · '+roster.filter(available).length+'/'+roster.length+'</h2><p>Best floor '+stats.peak+' · '+(next<0?'All heroes unlocked!':'Next up — '+roster[next]+' at F'+heroFloors[next])+'</p><div class="heroes">'+roster.map((n,i)=>
- '<button data-hero="'+i+'" '+(available(n)?'':'disabled')+' aria-pressed="'+(avatar===n)+'"><canvas id="portrait'+i+'" width="94" height="84"></canvas>'+n+'<small>'+(avatar===n?'✓ Playing':available(n)?'Choose':'Floor '+heroFloors[i])+'</small></button>').join('')+'</div>'
+ return '<h2>Heroes · '+roster.filter(available).length+'/'+roster.length+'</h2><p>Best floor '+stats.peak+' · '+(next<0?'All heroes unlocked!':'Next up — '+roster[next]+' at F'+heroFloors[next])+'</p><p class="trait">Abilities work on climbs, outside duels and races.</p><div class="heroes">'+roster.map((n,i)=>
+ '<button data-hero="'+i+'" '+(available(n)?'':'disabled')+' aria-pressed="'+(avatar===n)+'"><canvas id="portrait'+i+'" width="94" height="84"></canvas>'+n+'<span>'+abilities[n][0]+'</span><span class="desc">'+abilities[n][1]+'</span><small>'+(avatar===n?'✓ Playing':available(n)?'Choose':'Floor '+heroFloors[i])+'</small></button>').join('')+'</div>'
 }
 function portraits(){
  const before=g,hero=avatar
@@ -488,7 +505,10 @@ const pickups=['','🪙','🍕','🧲','🛡️','🪽','🚀','💗','🌀']
 function resetExpansion(n){
  runMate=duo()?preferredMate():null
  boss=roomGame=null;pizza=hearts=carry=hug=superTime=gust=friendDance=prizeEnd=0
- pressed=[false,false];powers=[0,1].map(()=>({magnet:0,shield:false,extra:false,boots:0}))
+ pressed=[false,false];powers=[avatar,runMate].map(name=>{
+  const hero=adventure()?name:null
+  return {hero,magnet:0,shield:hero==='Claus',wing:hero==='Angel',extra:false,air:false,boots:0,jumps:0}
+ })
  stats.runs++;if(!gear.played.includes(avatar))gear.played.push(avatar)
  if(roster.filter(n=>gear.played.includes(n)).length>=13)award(21)
  save()
@@ -503,8 +523,8 @@ function itemFor(n){
 }
 function take(q,id){
  let p=powers[+!!q.second]
- if(id===1){gear.coins++;beep(880,1360,.08)}
- if(id===2){pizza++;q.boost=1.6;award(3);say('pizza');beep(520,1150,.32)}
+ if(id===1){gear.coins+=p.hero==='Maddy'?2:1;beep(880,1360,.08)}
+ if(id===2){pizza++;q.boost=p.hero==='Tasia'?3.2:1.6;award(3);say('pizza');beep(520,1150,.32)}
  if(id===3){p.magnet=10;message('Magnet · 10 seconds')}
  if(id===4){p.shield=true;message('Shield · one save')}
  if(id===5){p.extra=true;message('Tap jump again in midair')}
@@ -687,8 +707,11 @@ function tickExpansion(dt){
 }
 function safe(q){
  let p=powers[+!!q.second]
- if(!p.shield&&q.boost<=0&&superTime<=0)return false
- if(q.boost<=0&&superTime<=0){p.shield=false;award(13)}
+ if(q.boost<=0&&superTime<=0){
+  if(p.shield){p.shield=false;award(13)}
+  else if(p.wing)p.wing=false
+  else return false
+ }
  q.y=Math.max(cam+50,(boss?.y??-999)+90);q.vy=640;q.ground=null;q.boost=.42;message('Safe landing!');return true
 }
 function together(){
@@ -731,7 +754,7 @@ const tracks=[
  [-5,96,[2,5,6,3,4,0,7,1],'sine'],[-7,103,[6,3,2,0,5,4,1,7],'triangle'],
  [-3,136,[5,6,1,2,3,0,4,7],'sine'],[4,154,[7,4,3,2,0,6,5,1],'triangle']]
 function effectsHUD(){
- const p=powers.map((a,i)=>i&&!duo()?'':[a.shield?'🛡️':'',a.extra?'🪽':'',a.magnet?'🧲'+Math.ceil(a.magnet):'',a.boots?'🚀'+Math.ceil(a.boots):''].join(''))
+ const p=powers.map((a,i)=>i&&!duo()?'':[a.shield?'🛡️':'',a.extra||a.air?'🪽':'',a.wing?'🪶':'',a.hero==='Rex'?'Jump '+(a.jumps%3+1)+'/3':'',a.magnet?'🧲'+Math.ceil(a.magnet):'',a.boots?'🚀'+Math.ceil(a.boots):''].join(''))
  const parts=[p[0],p[1]?'P2 '+p[1]:'',cooperative()?'💗 '+hearts+'/3':'',pizza?'🍕 '+pizza:'',gust?(gust>0?'Wind →':'← Wind'):'',boss?.giant?'Tasia · Escape F'+boss.goal:'']
  $('buffs').textContent=parts.filter(Boolean).join('  ')
  $('medal').textContent=elapsed<prizeEnd?prizeToast:''
@@ -779,6 +802,7 @@ $('savesBtn').onclick=()=>{
  $('savesBox').showModal();list.scrollTop=0
 }
 function ui(){
+ $('more').hidden=mode!=='menu'&&mode!=='over';$('install').hidden=mode==='over'
  saveButton()
  let live=mode==='live';document.body.classList.toggle('live',live);$('menu').hidden=live;$('pause').hidden=!live;touchUI();$('chat').hidden=false
  $('label').textContent=mode==='pause'?'RESUME':mode==='over'?'RETRY':'PLAY'
@@ -828,6 +852,10 @@ function finish(result=''){
  if(mode!=='live')return
  raceEnd=result;mode='over';let record=score>best;best=Math.max(best,score)
  if(kind==='Online'&&!result)syncRace('fell')
+ if(kind==='Classic'&&!originFloor&&score>0){
+  gear.latest={score,floor:high,hero:avatar}
+  if(!gear.ranked||score>gear.ranked.score)gear.ranked=gear.latest
+ }
  gear.runs.push({hero:avatar,kind,floor:high,score});gear.runs.sort((a,b)=>b.score-a.score);gear.runs.length=Math.min(gear.runs.length,5);save()
  try{localStorage.skyBest=best;if(kind==='Classic'&&!originFloor&&score>personal)localStorage.flightGhost=JSON.stringify({score,data:history})}catch{}
  ui();music();say(record?'record':'fall');beep(380,60,.5)
@@ -862,42 +890,47 @@ function climb(p,q){
 }
 function move(q,dt){
  let b=q.second,k=b?['KeyA','KeyD','KeyW']:['ArrowLeft','ArrowRight','Space']
- let d=+keys.has(k[1])-keys.has(k[0]),ice=q.ground?.type==='slide'
- q.vx=d?Math.max(-390,Math.min(390,q.vx+d*dt*(ice?650:q.ground?1700:1250))):q.vx*Math.exp(-dt*(ice?.75:q.ground?10:3))
- if(!q.ground)q.vx=Math.max(-390,Math.min(390,q.vx+gust*dt))
+ const fx=powers[+!!b],hero=fx.hero
+ let d=+keys.has(k[1])-keys.has(k[0]),ice=hero!=='Sasa'&&q.ground?.type==='slide'
+ q.vx=d?Math.max(-390,Math.min(390,q.vx+d*dt*(hero==='Amber'?1.65:1)*(ice?650:q.ground?1700:1250))):q.vx*Math.exp(-dt*(ice?.75:q.ground?10:3))
+ if(!q.ground&&hero!=='Tom')q.vx=Math.max(-390,Math.min(390,q.vx+gust*dt))
  q.x+=q.vx*dt
  if(Math.abs(q.x)>196){q.x=Math.sign(q.x)*196;q.vx*=-.94;wind=.26;if(!b)burst(16,'#65ffe5',Math.sign(q.vx));beep(195,330,.08)}
- if(q.ground&&(q.ground.broken||q.ground.off||Math.abs(q.x-q.ground.x)>q.ground.w/2+9))q.ground=null
+ if(q.ground&&(q.ground.broken||q.ground.off||Math.abs(q.x-q.ground.x)>q.ground.w/2+(hero==='Missy'?28:9)))q.ground=null
  q.grace=q.ground?.095:q.grace-dt
- const fx=powers[+!!b],tap=pressed[+!!b];pressed[+!!b]=false
+ const tap=pressed[+!!b];pressed[+!!b]=false
  if(superTime>0){q.ground=null;q.grace=0;q.boost=Math.max(q.boost,superTime)}
- if(tap&&!q.ground&&q.grace<=0&&fx.extra&&q.boost<=0){fx.extra=false;q.vy=700;stats.jumps++;award(14);beep(540,950)}
+ if(tap&&!q.ground&&q.grace<=0&&(fx.air||fx.extra)&&q.boost<=0){if(fx.air)fx.air=false;else fx.extra=false;q.vy=700;stats.jumps++;award(14);beep(540,950)}
  if(q.grace>0&&(keys.has(k[2])||(b?q.auto:buffer>0)||q.ground?.type==='spring')){
   let speed=Math.abs(q.vx),power=Math.max(0,(speed-235)/155)
   q.vy=545+speed*.49+power*(250+Math.min(combo,8)*57)+(q.ground?.type==='spring'?420:0)
+  fx.air=hero==='Agi';fx.jumps++
+  if(hero==='Rex'&&fx.jumps%3===0)q.vy+=380
+  if(hero==='Little Miss')q.vy+=110
   stats.jumps++;if(stats.jumps>=100)award(20);if(fx.boots>0){q.vy+=480;award(15)}q.vy=Math.min(1480,q.vy);q.auto=false;q.ground=null;q.grace=0
   if(!b){buffer=flight=0;turns=q.vy>1150?2:1;spin=speed>245?q.vy/950:0;burst(spin?24:13,spin?'#ffe272':'#88e4ff');beep(300,660+combo*25)}
  }
  if(q.ground)return
  let old=q.y;q.vy-=1360*dt
+ if(hero==='Sheepy'&&keys.has(k[2]))q.vy=Math.max(-275,q.vy)
  if(q.boost>0){q.vy=390;q.boost-=dt}
  q.y+=q.vy*dt
  // A higher ledge catches the player first.
  if(boss&&q.vy<0&&q.y<=headY()&&old>=headY()-dt*boss.speed&&
-    !plats.some(p=>!p.off&&!p.broken&&p.y>headY()&&p.y<=old&&Math.abs(q.x-p.x)<p.w/2+10)&&stomp(q,old,dt))return
+    !plats.some(p=>!p.off&&!p.broken&&p.y>headY()&&p.y<=old&&Math.abs(q.x-p.x)<p.w/2+(hero==='Missy'?28:10))&&stomp(q,old,dt))return
  for(let i=plats.length-1;i>=0;i--){
   let p=plats[i]
-  if(p.item&&!p.off&&!p.broken&&Math.abs(q.x-p.x)<(fx.magnet>0&&p.item===1?260:29)&&Math.abs(q.y-p.y-8)<27){
+  if(p.item&&!p.off&&!p.broken&&Math.abs(q.x-p.x)<(p.item!==1?29:fx.magnet>0?260:hero==='Marty Mouse'?145:29)&&Math.abs(q.y-p.y-8)<27){
    if(fx.magnet>0&&p.item===1)award(16)
    take(q,p.item);p.item=0
   }
   if(p.hazard&&!p.hit&&!p.off&&!p.broken&&q.boost<=0&&Math.abs(q.y-p.y)<17&&Math.abs(q.x-p.x-Math.sin(elapsed*2+p.n)*p.w*.4)<17){
    p.hit=true
-   if(fx.shield){fx.shield=false;award(13)}else{q.vx=q.x>0?-340:340;q.vy=350;combo=0;beep(380,90)}
+   if(hero==='Josie')q.vy=920;else if(fx.shield){fx.shield=false;award(13)}else{q.vx=q.x>0?-340:340;q.vy=350;combo=0;beep(380,90)}
   }
-  if(q.vy<0&&!p.off&&!p.broken&&old>=p.y&&q.y<=p.y&&Math.abs(q.x-p.x)<p.w/2+10){
+  if(q.vy<0&&!p.off&&!p.broken&&old>=p.y&&q.y<=p.y&&Math.abs(q.x-p.x)<p.w/2+(hero==='Missy'?28:10)){
    q.y=p.y;q.vy=0;q.ground=p
-   if(p.type==='break')p.expire??=elapsed+.5
+   if(p.type==='break')p.expire??=elapsed+(hero==='Annita'?2:.5)
    if(!b){burst(12,'#afffff');squash=.13;spin=0}
    climb(p,q);near=false;break
   }
@@ -972,7 +1005,7 @@ for(const id of ['quiet','calm','voice','ghost']){
 $('prefs').onclose=()=>{try{localStorage.skytalk=$('talk').value}catch{}}
 $('sound').onclick=()=>{muted=!muted;music();$('sound').style.opacity=muted?.5:1;$('sound').setAttribute('aria-pressed',String(muted));beep(350,650)}
 function key(k){if(duo()&&['KeyA','KeyD','KeyW'].includes(k))return k;return ({KeyA:'ArrowLeft',KeyD:'ArrowRight',KeyW:'Space',ArrowUp:'Space'})[k]||k}
-onkeydown=e=>{if($('journal').open||$('prefs').open||$('hub').open||$('guide').open||$('savesBox').open)return;let k=key(e.code);if(!['ArrowDown','KeyS','KeyA','KeyD','KeyW','Space','ArrowLeft','ArrowRight','Escape','KeyP','Enter'].includes(k))return;if(e.code==='Enter'&&e.target.tagName==='BUTTON')return;e.preventDefault();if(e.repeat)return;if(mode==='live'&&(k==='Space'||k==='KeyW'))pressed[+(k==='KeyW')]=true;if(['Escape','KeyP'].includes(k))return pause();if(k==='Space'||k==='Enter'){if(mode!=='live'){start();if(mode==='live'&&k==='Space')keys.add(k);return}buffer=.14}keys.add(k)}
+onkeydown=e=>{if($('community').open||$('journal').open||$('prefs').open||$('hub').open||$('guide').open||$('savesBox').open)return;let k=key(e.code);if(!['ArrowDown','KeyS','KeyA','KeyD','KeyW','Space','ArrowLeft','ArrowRight','Escape','KeyP','Enter'].includes(k))return;if(e.code==='Enter'&&e.target.tagName==='BUTTON')return;e.preventDefault();if(e.repeat)return;if(mode==='live'&&(k==='Space'||k==='KeyW'))pressed[+(k==='KeyW')]=true;if(['Escape','KeyP'].includes(k))return pause();if(k==='Space'||k==='Enter'){if(mode!=='live'){start();if(mode==='live'&&k==='Space')keys.add(k);return}buffer=.14}keys.add(k)}
 onkeyup=e=>keys.delete(key(e.code));onblur=()=>{keys.clear();if(mode==='live')pause()}
 for(const b of document.querySelectorAll('[data-key]')){
  b.onpointerdown=e=>{
