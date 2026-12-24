@@ -1031,7 +1031,7 @@ function tick(dt){
 }
 function draw(){
  g.clearRect(0,0,W,H)
- weather();backdrop()
+ weather();backdrop();if(typeof seasonalLayer==='function')seasonalLayer()
  if(mode==='menu'){
  let u=Math.min(W/43,H/71),mid=H*(W<=850||H<=650?.53:.565)
  title('SHEEPY',H*.226,u);title('SKYBOUND',H*.226+u*8.15,u*.84,true)

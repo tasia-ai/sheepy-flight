@@ -17,3 +17,7 @@ Commentary uses the browser language model only when already available. Otherwis
 ## Score moderation
 
 Apply 0002_moderation.sql before deploying the Worker. A separate owner-only application calls POST /manage server-to-server. Keep its audience owner-only. Configure the same randomly generated SHEEPY_ADMIN_SECRET in the two hosted secret stores. Never put this value in the game, repository or browser. Missing secrets disable management. Hiding a run excludes it from both public rankings and the race board without deleting it. A race closes only if its code and matching seed still identify an unfinished room.
+
+## Live events
+
+Apply 0003_events.sql before deploying the worker. GET /events returns server time and unexpired announcements and effects. The game checks every 20 seconds while visible. Owner-only /manage actions publish and stop use a revision per channel to reject stale edits. Keep the panel secret on the server. Messages are public plain text, up to 140 characters. Effects are visual only.

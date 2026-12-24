@@ -5,8 +5,13 @@ const headers={'Access-Control-Allow-Origin':allowed,'Access-Control-Allow-Metho
 const json=(data,status=200)=>Response.json(data,{headers,status})
 export default {async fetch(req,env){
  const url=new URL(req.url)
+ if(url.pathname==='/events'&&req.method==='GET'){
+  const now=Date.now()
+  const records=await env.DB.prepare('SELECT * FROM live_events WHERE expires>?').bind(now).all()
+  return json({now,events:records.results})
+ }
  if(url.pathname==='/manage')return manage(req,env)
- if(url.pathname==='/')return Response.redirect(allowed+'/sheepy-flight/?v=19',302)
+ if(url.pathname==='/')return Response.redirect(allowed+'/sheepy-flight/?v=20',302)
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers})
  if(['/race','/comment'].includes(url.pathname))return gameService(req,env.DB,url.pathname)
  if(url.pathname!=='/scores')return json({error:'missing'},404)
@@ -101,7 +106,24 @@ async function manage(req,env){
  const secret=env.SHEEPY_ADMIN_SECRET
  if(!secret||secret.length<48||req.headers.get('X-Sheepy-Admin')!==secret||req.method!=='POST')return reply({error:'Forbidden'},403)
  const db=env.DB,now=Date.now()
- const {action,id,room,seed,mode,query,view,page}=await req.json()
+ const {action,id,room,seed,mode,query,view,page,channel,revision,content,intensity,duration}=await req.json()
+ if(action==='publish'||action==='stop'){
+  if(!['announcement','season'].includes(channel))return reply({error:'Invalid channel'},400)
+  const minutes=Number(duration)
+  if(action==='publish'&&!(channel==='announcement'?[5,15,60,360,1440]:[60,1440,10080,43200]).includes(minutes))return reply({error:'Invalid duration'},400)
+  if(action==='stop'){
+   if(typeof revision!=='string')return reply({error:'Missing revision'},400)
+   const result=await db.prepare('DELETE FROM live_events WHERE channel=? AND revision=?').bind(channel,revision).run()
+   return reply({changed:result.meta.changes})
+  }
+  const value=typeof content==='string'?content.trim().replace(/\s+/gu,' '):''
+  if(!value||value.length>140||/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/u.test(value))return reply({error:'Invalid content'},400)
+  if(channel==='season'&&(!['winter','spring','summer','autumn','spooky','festive'].includes(value)||![1,2,3].includes(intensity)))return reply({error:'Invalid effect'},400)
+  const args=[crypto.randomUUID(),value,channel==='season'?intensity:0,now,now+minutes*60000,channel]
+  const result=await db.prepare('INSERT INTO live_events (revision,content,intensity,created,expires,channel) VALUES(?,?,?,?,?,?) ON CONFLICT(channel) DO UPDATE SET revision=excluded.revision,content=excluded.content,intensity=excluded.intensity,created=excluded.created,expires=excluded.expires WHERE live_events.revision=? OR live_events.expires<=?').bind(...args,typeof revision==='string'?revision:'',now).run()
+  return reply({changed:result.meta.changes})
+ }
+
  if(action==='hide'||action==='restore'){
   if(typeof id!=='string'||!/^[-a-f0-9]{36}$/.test(id))return reply({error:'Invalid run'},400)
   const stmt=action==='hide'?db.prepare('INSERT OR IGNORE INTO hidden_runs SELECT id,? FROM runs WHERE id=?').bind(now,id):db.prepare('DELETE FROM hidden_runs WHERE run_id=?').bind(id)
@@ -120,7 +142,8 @@ async function manage(req,env){
  const items=await db.batch([
   db.prepare('SELECT count(*) AS total,count(distinct player) AS players,count(CASE WHEN created>=? THEN 1 END) AS today,(SELECT count(*) FROM hidden_runs) AS hidden FROM runs').bind(now-86400000),
   db.prepare('SELECT room,seed,b IS NOT NULL AS paired,max(seen_a,coalesce(seen_b,0)) AS seen FROM races WHERE winner IS NULL AND ended IS NULL AND max(seen_a,coalesce(seen_b,0))>? ORDER BY seen DESC LIMIT 101').bind(now-60000),
-  db.prepare('SELECT r.id,nickname,mode,score,floor,hero,ms,created,h.hidden_at FROM runs r LEFT JOIN hidden_runs h ON h.run_id=r.id WHERE '+scope+" AND (?='' OR mode=?) AND instr(player,?)>0 ORDER BY created DESC,id DESC LIMIT 26 OFFSET ?").bind(filter,filter,search,offset)
+  db.prepare('SELECT r.id,nickname,mode,score,floor,hero,ms,created,h.hidden_at FROM runs r LEFT JOIN hidden_runs h ON h.run_id=r.id WHERE '+scope+" AND (?='' OR mode=?) AND instr(player,?)>0 ORDER BY created DESC,id DESC LIMIT 26 OFFSET ?").bind(filter,filter,search,offset),
+  db.prepare("SELECT * FROM live_events WHERE expires>?").bind(now)
  ])
- return reply({stats:items[0].results[0],rooms:items[1].results,runs:items[2].results})
+ return reply({stats:items[0].results[0],rooms:items[1].results,runs:items[2].results,events:items[3].results})
 }

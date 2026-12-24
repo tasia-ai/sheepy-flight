@@ -121,6 +121,13 @@ body:has(#lite:checked) #sky{filter:none!important;transition:none}
 #room{text-transform:uppercase;letter-spacing:2px;font:700 18px monospace}
 #hub #generateRoom{background:#534289;color:#fff}
 #onlineStatus{color:#ffdc68}
+#announcement{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(580px,94vw);padding:10px 12px 10px 16px;display:flex;align-items:center;gap:12px;background:#171638f7;border:2px solid #ffdc72;border-radius:14px;box-shadow:0 4px 0 #161238;color:white;z-index:3;pointer-events:none}
+#announcement div{flex:1;min-width:0;overflow-wrap:anywhere;font:bold 15px/1.35 system-ui}
+#announcement b{color:#ffdc72;display:block;font:700 12px/1.6 monospace;letter-spacing:1px}
+#announcement button{pointer-events:auto;font:22px monospace;min-width:40px;height:40px;box-shadow:none}
+body.broadcasting #chat{visibility:hidden}
+body.live:has(#touch:not([hidden])) #announcement{bottom:94px}
+@media(max-height:570px){#announcement{max-width:65vw;padding:4px 8px}#announcement div{font-size:13px}#announcement b{display:none}body:not(.live) #announcement{top:8px;bottom:auto;max-width:43vw}}
 </style>
 <div id="sky"></div><canvas id="game"></canvas>
 <div class="panel" id="stats"><svg viewBox="0 0 24 24"><path d="M5 2h14v2h4v7h-3v2h-4v2h-2v4h5v3H5v-3h5v-4H8v-2H4v-2H1V4h4zm0 4H3v3h2v2h2V9H5zm14 0v3h-2v2h2V9h2V6z"/></svg><span id="best"></span></div>
@@ -151,4 +158,5 @@ body:has(#lite:checked) #sky{filter:none!important;transition:none}
 <button autofocus>Got it</button></form></dialog>
 <dialog id="prefs"   class="panel"><form method="dialog">SETTINGS<p>Endless climb · New scenery every 20 floors. Run to jump higher. Chain quick landings to multiply points. Ride the gusts at the edges and stay above the bottom! P pauses.</p><label><input id="voice" type="checkbox"> Speak Tasia’s comments</label><label><input id="ghost" type="checkbox"> Race my best ghost</label><label><input id="localOnlyTalk" type="checkbox"> Use offline lines only</label><details><summary>Advanced · Tasia commentary</summary><p>Automatic uses the browser’s local AI when already available. Otherwise the game sends your hero, event, floor, score and combo to Sheepy Flight for scripted reactions. Offline lines work without a connection.</p><label>Custom commentary URL<input type="url" id="talk" placeholder="Automatic · Sheepy Flight"></label></details><label><input id="quiet" type="checkbox"> Mute music</label><label><input id="calm" type="checkbox"> Reduce motion and particles</label><label><input id="lite" type="checkbox"> Performance mode · simpler scenery</label>
 <details><summary>Commentary & photo credits</summary><p>Custom servers only · HTTPS with CORS. POST JSON includes hero, event, floor, score and combo. Return {"comment":"…"} or OpenAI chat choices.</p><p>Ubuntu Wallpapers · © 2016–2025 Canonical Ltd and contributors. Big Dipper and Winter Grand Triangle by mizuno-as, Electric Veins of the Storm by vale1ntin0omf, Bluebells Suspended In Time by mendhak. Original files under <a style="color:#acf" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Weather and tint rendered separately.</p></details><button>Save & close</button></form></dialog>
-<script src="game.js?v=19"></script><script src="extras.js?v=19"></script></html>
+<section id="announcement" hidden><div role="status" aria-live="polite"><b>SHEEPY NEWS</b><span id="announcementText"></span></div><button id="announcementClose" aria-label="Dismiss announcement">×</button></section>
+<script src="game.js?v=20"></script><script src="extras.js?v=20"></script><script src="events.js?v=20"></script></html>
