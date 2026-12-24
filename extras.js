@@ -48,7 +48,7 @@ function endSummary(){
  $('resultTitle').textContent=won?medalFor(ms)+' · '+timeLabel(ms):raceEnd||'Run complete'
  $('resultTop').textContent=record?'NEW SPRINT BEST':kind.toUpperCase()+' · '+avatar.toUpperCase()
  $('recap').textContent='Floor '+high+'  ·  '+score+' pts  ·  '+runChain+'× combo'
- $('breakdown').textContent=won?'Best '+timeLabel(gear.sprint.ms)+' · '+(ms<=14000?'Gold achieved':ms<=21000?'Gold target 14s':'Silver target 21s'):timeLabel(ms)+'  ·  '+(stats.jumps-runJumps)+' jumps  ·  +'+earned+' wool'
+ $('breakdown').textContent=won?'Best '+timeLabel(gear.sprint.ms)+' · '+(ms<=14000?'Gold achieved':ms<=21000?'Gold target 14s':'Silver target 21s'):timeLabel(ms)+'  ·  '+(stats.jumps-runJumps)+(stats.jumps-runJumps===1?' jump':' jumps')+'  ·  +'+earned+' wool'
  runId=crypto.randomUUID()
  const floor=high-originFloor
  if(!gear.nick)return stateFor(runId,'Private run')

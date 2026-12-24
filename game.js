@@ -69,6 +69,7 @@ const photoURL=name=>name
 let dust=[],facing=1,spin=0,flight=0,squash=0,wind=0,trail=0,weatherTime=0
 function burst(n,color,side=0){
  if($('calm').checked)return
+ if($('lite').checked)n=Math.ceil(n/3)
  for(let i=0;i<n;i++){
   const life=.22+rand()*.28
   dust.push({x:x+(rand()-.5)*18,y:y+(side?16:2),dx:side?side*(50+rand()*120):(rand()-.5)*265,dy:side?(rand()-.5)*235:20+rand()*128,col:i%3?color:'#fff',life,max:life,size:2+rand()*4})
@@ -89,7 +90,7 @@ function drawFX(scr){
  g.globalAlpha=1
 }
 function weather(){
- const calm=$('calm').checked,t=calm?0:weatherTime
+ const calm=$('calm').checked||$('lite').checked,t=calm?0:weatherTime
  $('sky').style.backgroundPosition='center '+(50+Math.sin(t*.09)*16)+'%'
  g.fillStyle=mode==='menu'?'#100f362b':'#100f3666';g.fillRect(0,0,W,H)
  if(calm)return
@@ -275,7 +276,7 @@ function scenery(){
 }
 $('sky').style.backgroundImage='url("'+photos[0]+'")'
 function backdrop(){
- if(mode==='menu')return
+ if(mode==='menu'||$('lite').checked)return
  let t=$('calm').checked?0:weatherTime
  g.save();g.fillStyle=world[2];g.globalAlpha=.22+.14*Math.sin(t*.09);g.fillRect(0,0,W,H)
  g.globalAlpha=.38;g.fillStyle='#ffae78';g.globalAlpha=.11*(1+Math.sin(t*.09));g.fillRect(0,0,W,H)
@@ -293,9 +294,15 @@ function backdrop(){
 const colors={spring:'#ff70b6',slide:'#82ebff',move:'#56ff9c',break:'#ff8c43',blink:'#c986ff'}
 function platform(p,scr){
  const xx=W/2+p.x*S,yy=scr(p.y)
- if(p.broken)return
+ if(p.broken||yy < -40*S||yy>H+55*S)return
  if(p.off)g.globalAlpha=.25
  ledge(xx,yy,p.w*S,17*S,p.n)
+ if(kind==='Sprint'&&p.n%10===0&&p.n>0&&p.n<=30){
+  g.save();g.fillStyle='#ffdc63';g.fillRect(xx-p.w*S/2,yy,p.w*S,5*S)
+  g.fillStyle='#151434';g.fillRect(xx-41*S,yy+11*S,82*S,17*S)
+  g.fillStyle='#ffefb0';g.textAlign='center';g.font='bold '+12*S+'px monospace'
+  g.fillText(p.n===30?'FINISH':'SPLIT '+p.n,xx,yy+24*S);g.restore()
+ }
  if(p.type){g.fillStyle=colors[p.type];g.fillRect(xx-p.w*S/2,yy,p.w*S,6*S);g.fillStyle='#15133c';g.textAlign='center';g.font='bold '+Math.ceil(12*S)+'px monospace';g.fillText({spring:'^^^',move:'< >',break:'/ / /',blink:'· · ·',slide:'≈≈≈'}[p.type],xx,yy+11*S)}
  g.globalAlpha=1
  if(p.hazard&&!p.hit){g.textAlign='center';g.font=20*S+'px sans-serif';g.fillText('⚡',xx+Math.sin(elapsed*2+p.n)*p.w*S*.4,yy-5*S)}
@@ -819,7 +826,10 @@ function ui(){
  $('locker').hidden=mode!=='menu'
  if(mode==='over'&&kind==='Casual'&&checkpoint)$('label').textContent='F'+checkpoint+' RETRY'
  $('tools').hidden=mode!=='menu';$('giftBtn').textContent=gear.box===day()?'Daily ✓':'Daily gift';$('medal').hidden=!live;$('buffs').hidden=!live;
- if(mode==='menu')$('line').textContent='Bet you can’t reach floor 20, '+avatar+'!'
+ if(mode==='menu'){
+  const target=heroFloors.findIndex(n=>n>stats.peak)
+  $('line').textContent=target<0?'All heroes unlocked! Ready for a gold sprint?':'Reach floor '+heroFloors[target]+' to unlock '+roster[target]+'!'
+ }
 }
 ui()
 function start(chosen){
@@ -851,7 +861,7 @@ function populate(){
  let nx=p.x+(random()<.5?-1:1)*(70+random()*85)
  if(Math.abs(nx)>limit)nx=p.x-Math.sign(nx)*(70+random()*70)
  let xx=Math.min(limit,Math.max(-limit,nx))
- let type=n>3&&n%3===0?['spring','move','slide','break','blink'][Math.floor(random()*5)]:''
+ let type=kind==='Sprint'&&n%10===0?'':n>3&&n%3===0?['spring','move','slide','break','blink'][Math.floor(random()*5)]:''
  plats.push({n,x:xx,ox:xx,w,y:p.y+78,type,item:itemFor(n),hazard:adventure()&&n>40&&n%11===7})
  }
 }
@@ -997,19 +1007,44 @@ function draw(){
  }else{
  g.fillStyle='#100e36ae';g.fillRect(0,0,W,H)
  if(mode==='over')return
- title(mode==='over'?'GAME':'PAUSE',H*.31,Math.min(W/36,H/67))
- if(mode==='over')title('OVER',H*.445,Math.min(W/36,H/67),true)
+ title('PAUSE',H*.31,Math.min(W/36,H/67))
  g.textAlign='center';g.fillStyle='white';g.font='bold '+Math.min(26,W/17)+'px monospace';g.fillText((raceEnd?raceEnd+' · ':'')+'FLOOR '+high+'   SCORE '+score,W/2,H*.57,W*.94)
  }
  }
 }
 let prev=0
-function frame(t){let dt=Math.min(.06,(t-prev)/1000);prev=t;if(mode==='live'||mode==='menu')weatherTime+=dt;clock=t/1000;music();if(mode==="menu"&&clock-idle>30){idle=clock;say("idle")}while(dt>0&&mode==='live'){let step=Math.min(dt,.008);tick(step);dt-=step}draw();requestAnimationFrame(frame)}
+let heldPad=new Set(),padStart=false,padJump=false
+function controller(){
+ if(!navigator.getGamepads)return
+ let pads
+ try{pads=Array.from(navigator.getGamepads()).filter(p=>p?.mapping==='standard').slice(0,2)}catch{return}
+ const next=new Set(),down=(p,n)=>!!p?.buttons[n]?.pressed
+ const menu=down(pads[0],9),jump=down(pads[0],0)
+ if(!document.querySelector('dialog[open]')&&document.hasFocus()){
+  if(menu&&!padStart){if(mode==='live'||mode==='pause')pause();else start()}
+  else if(jump&&!padJump&&mode!=='live')start()
+  if(mode==='live')pads.forEach((pad,i)=>{
+   if(i&&!duo())return
+   let codes=i?['KeyA','KeyD','KeyS','KeyW']:['ArrowLeft','ArrowRight','ArrowDown','Space']
+   if(down(pad,14)||pad.axes[0]<-.32)next.add(codes[0])
+   if(down(pad,15)||pad.axes[0]>.32)next.add(codes[1])
+   if(down(pad,13)||pad.axes[1]>.6)next.add(codes[2])
+   if(down(pad,0)){
+    next.add(codes[3])
+    if(!heldPad.has(codes[3])){pressed[i]=true;if(!i)buffer=.15}
+   }
+  })
+ }
+ for(const k of heldPad)if(!next.has(k))keys.delete(k)
+ for(const k of next)keys.add(k)
+ heldPad=next;padStart=menu;padJump=jump
+}
+function frame(t){controller();let dt=Math.min(.06,(t-prev)/1000);prev=t;if(mode==='live'||mode==='menu')weatherTime+=dt;clock=t/1000;music();if(mode==="menu"&&clock-idle>30){idle=clock;say("idle")}while(dt>0&&mode==='live'){let step=Math.min(dt,.008);tick(step);dt-=step}draw();requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
 $('sprintBtn').onclick=()=>{kind='Sprint';ui();start(0)}
 $('play').onclick=start;$('pause').onclick=pause
 $('settings').onclick=()=>{if(mode==='live')pause();$('prefs').showModal()}
-for(const id of ['quiet','calm','voice','ghost']){
+for(const id of ['quiet','calm','voice','ghost','lite']){
  try{$(id).checked=localStorage['flight'+id]==='1'}catch{}
  $(id).onchange=()=>{try{localStorage['flight'+id]=$(id).checked?'1':'0'}catch{}}
 }
