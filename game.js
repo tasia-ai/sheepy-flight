@@ -57,12 +57,33 @@ $('touchMode').onclick=()=>{
 }
 onresize=resize;resize()
 function beep(f,end,len=.12){if(muted||!window.AudioContext)return;try{audio??=new AudioContext();audio.resume();let o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime;o.type='triangle';o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(end,t+len);v.gain.value=.16;v.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(v).connect(audio.destination);o.start();o.stop(t+len)}catch{}}
-const post=async(id,payload,ms)=>{let url=new URL($(id).value);if(url.protocol!=='https:'||url.username||url.password)throw Error();let res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(ms),credentials:'omit'});if(!res.ok)throw Error();return res}
+const services='https://sheepy-flight-scores.easierit-6276.chatgpt.site'
+const defaultRace=services+'/race'
+const defaultTalk=services+'/comment'
+async function localComment(payload){
+ const model=window.LanguageModel
+ if(!model||await model.availability()!=='available')return
+ const signal=AbortSignal.timeout(2400)
+ const session=await model.create({signal})
+ try{return await session.prompt('As Tasia, a cheerful pizza-loving game commentator, give one friendly PG English reaction in under 75 characters. Plain text, no quotes. Use this game event: '+JSON.stringify(payload),{signal})}
+ finally{session.destroy()}
+}
+const post=async(id,payload,ms)=>{let url=new URL($(id).value.trim()||defaultTalk);if(url.protocol!=='https:'||url.username||url.password)throw Error();let res=await fetch(url,{method:'POST',headers:{'Content-Type':url.href===defaultTalk?'text/plain':'application/json'},credentials:'omit',body:JSON.stringify(payload),signal:AbortSignal.timeout(ms)});if(!res.ok)throw Error();return res}
 async function say(event){
  const lines={idle:['Fine, I’ll eat your pizza.'],rescue:['Fluffy rescue team to the rescue!'],pizza:['Hey! That was my slice!'],trick:['Who gave this sheep rockets?!','Mom, get the camera!'],start:['Run first, then jump higher!','Let’s race the wind!'],combo:['That wool has wings!','Keep that streak alive!'],close:['That was one fluffy save!','My pizza nearly went flying!'],milestone:['Floor '+high+'! I owe you pizza.','Look how tiny the village is!'],fall:['I specifically remember saying UP.','Soft landing. Probably.'],record:['New best! Pizza’s on me!']}
  let id=++seq;commentTime=clock;$('chat').hidden=false;$('line').textContent=lines[event][Math.floor(rand()*lines[event].length)]
- if(!$('talk').value){speak();return}
- try{let obj=await (await post('talk',{event,floor:high,score,combo},4000)).json(),s=obj.comment||obj.choices?.[0]?.message?.content;if(id===seq&&typeof s==='string'&&s.trim())$('line').textContent=s.slice(0,85)}catch{};if(id===seq)speak()
+ if($('localOnlyTalk').checked){speak();return}
+ const payload={event,floor:high,score,combo,hero:avatar}
+ let comment
+ if(!$('talk').value)try{comment=await localComment(payload)}catch{}
+ if(id!==seq)return
+ if(!comment)try{
+  const result=await (await post('talk',payload,3000)).json()
+  comment=result.comment||result.choices?.[0]?.message?.content
+ }catch{}
+ if(id!==seq)return
+ if(typeof comment==='string'&&comment.trim())$('line').textContent=comment.trim().slice(0,85)
+ speak()
 }
 const photos=['mizuno-as-Big_Dipper.jpg','mizuno-as-Winter_Grand_Triangle.jpg','vale1ntin0omf-Electric_Veins_of_the_Storm.jpg','mendhak-Bluebells_Suspended_In_Time.jpg']
 const photoURL=name=>name
@@ -211,12 +232,13 @@ function message(s,t=1.6){notice=s;until=elapsed+t}
 const badges=['First hop','Five in a row','Cloud 50','Pizza pilot','Rescuer','World traveler','Daily finisher']
 function award(i){if(!gear.badges.includes(i)){gear.badges.push(i);prizeToast='★ '+badges[i]+' +5';prizeEnd=elapsed+2.6;gear.coins+=5;message(badges[i]+'  +5 wool');save()}}
 function home(){
+ if(kind==='Online'&&player&&mode!=='over')request({action:'leave',room,player}).catch(()=>{})
  runMate=null;mode='menu';roomGame=boss=null;player='';serial++;keys.clear();raceEnd='';avatar=gear.hero||'Sheepy';stage=-1;world=worlds[0];idle=clock;ui();music()
 }
 avatar=gear.hero||'Sheepy'
 $('options').onclick=()=>mode==='menu'?hub(false):home()
 $('locker').onclick=()=>hub(true)
-const tips={Sprint:'Race to floor 30. Gold within 14s, silver within 21s. Beat your ghost and compare splits every 10 floors.',Classic:'Climb forever. Build speed and chain landings to launch higher.',Casual:'Retry from your last 50-floor checkpoint.',Daily:'Reach floor 40 on today’s UTC course to earn 25 wool once.',Rescue:'Two players, one keyboard. Land higher within 4 seconds to pull your friend back.',Race:'Two players, one keyboard. First to 50 wins. A fall ends the race.',Online:'Match room codes to race to floor 50. Requires a connected race server.'}
+const tips={Sprint:'Race to floor 30. Gold within 14s, silver within 21s. Beat your ghost and compare splits every 10 floors.',Classic:'Climb forever. Build speed and chain landings to launch higher.',Casual:'Retry from your last 50-floor checkpoint.',Daily:'Reach floor 40 on today’s UTC course to earn 25 wool once.',Rescue:'Two players, one keyboard. Land higher within 4 seconds to pull your friend back.',Race:'Two players, one keyboard. First to 50 wins. A fall ends the race.',Online:'Race a friend to floor 50. Share a room code and join on two devices. The first fall ends the race.'}
 function hub(shop){
  const el=$('hub'),pair=s=>'<div class="pair">'+s+'</div>',btn=(id,t,on)=>'<button data-op="'+id+'" class="'+(on?'chosen':'')+'">'+t+'</button>'
  let html='<h2>'+(shop?'Wool shop · '+gear.coins:'Choose your climb')+'</h2>'
@@ -227,13 +249,13 @@ function hub(shop){
   if(kind==='Sprint'&&gear.sprint)html+='<p>Personal best · '+timeLabel(gear.sprint.ms)+' · '+medalFor(gear.sprint.ms)+'</p>'
   html+=pair(Object.keys(tips).map(n=>btn(n,n,n===kind)).join(''))+'<p>'+tips[kind]+'</p>'
   if(duo())html+='<p>P1 '+avatar+' uses ← → and ↑ or Space. P2 uses A D and W.</p>'
-  if(kind==='Online')html+='<label>Race service URL<input id="host" type="url" placeholder="https://…/race.php"></label><label>Room code<input id="room" maxlength="24" placeholder="4–24 letters or numbers"></label><p>Joining sends a random player ID, position, score and character to this server. Scores appear on its shared board.</p><p id="onlineStatus"></p>'
+  if(kind==='Online')html+='<label>Room code<input id="room" maxlength="24" autocomplete="off" placeholder="4–24 letters or numbers"></label><button id="generateRoom">Generate code</button><p>Both players enter the same code. The built-in server shares your hero and position with your rival. A random ID is used for this match.</p><details><summary>Advanced · custom server</summary><label>Race service URL<input id="host" type="url" placeholder="Automatic · Sheepy Flight"></label><p>Leave blank to use the built-in server.</p></details><p id="onlineStatus" role="status"></p>'
   html+='<details><summary>Field guide</summary><p>Green chevrons move. Cyan ice slides. Pink pads spring. Orange ledges break. Purple ledges blink. Catch a golden slice for a protected flight. Hold jump to bounce. Every 20 floors brings a new view and every 100 a world.</p></details>'
  }else{
   for(const [id,title,cost] of [['crown','Sun crown',10],['cape','Aqua cape',20],['trail','Rainbow trail',30]])html+=btn(id,title+' · '+(gear.items.includes(id)?gear[id]?'Equipped':'Equip':cost+' wool'),gear[id])
   if(gear.items.includes('spark'))html+=btn('spark','Comet trail',gear.spark)
   html+='<p>Pick up glowing wool coins during a climb.</p><details><summary>Achievements · '+gear.badges.length+'/'+badges.length+'</summary>'+badges.map((n,i)=>(gear.badges.includes(i)?'★ ':'☆ ')+n).join('<br>')+'</details><details open><summary>Best runs on this device</summary>'+(gear.runs.map(r=>r.hero+' · '+r.kind+' · F'+r.floor+' · '+r.score).join('<br>')||'Finish a run to set a score.')+'</details>'
-  if(server)html+='<details><summary>Shared race scores</summary><p id="board">Loading…</p></details>'
+  if(server&&server!==defaultRace)html+='<details><summary>Shared race scores</summary><p id="board">Loading…</p></details>'
  }
  el.innerHTML=html+'<button id="go">'+(kind==='Online'&&!shop?'Join race':'Done')+'</button>'
  if(!el.open)el.showModal()
@@ -241,12 +263,19 @@ function hub(shop){
    $('playerOne').onchange=e=>{selectHero(e.target.value);hub(false)}
    if(duo())$('playerTwo').onchange=e=>{if(available(e.target.value))gear.mate=e.target.value;save();ui();hub(false)}
   }
- if($('host')){$('host').value=server;$('room').value=room}
+ if($('host')){
+  $('host').value=server===defaultRace?'':server;$('room').value=room
+  $('generateRoom').onclick=()=>{$('room').value=room=crypto.randomUUID().slice(0,6).toUpperCase()}
+  $('room').oninput=e=>room=e.target.value.trim().toUpperCase()
+ }
  if($('board'))board()
  el.onclick=async e=>{
   let op=e.target.dataset.op
   if(e.target.id==='go'){
-   if(!shop&&kind==='Online'&&!await join())return
+   if(!shop&&kind==='Online'){
+    if(gear.nick===undefined){playerSetup(()=>$('go')?.click());return}
+    if(!await join())return
+   }
    el.close();ui();if(!shop&&kind==='Online')start();return
   }
   if(!op)return
@@ -328,36 +357,47 @@ function hud(){
 }
 let waiting=false,raceSeed=0,nextSync=0,busy=false,player='',rivalSeen=false
 async function request(data){
- const r=await fetch(server,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),credentials:'omit',signal:AbortSignal.timeout(4500)})
- if(!r.ok)throw Error('Service unavailable or room full')
+ const r=await fetch(server,{method:'POST',headers:{'Content-Type':server===defaultRace?'text/plain':'application/json'},body:JSON.stringify(data),credentials:'omit',signal:AbortSignal.timeout(4500)})
+ if(!r.ok)throw Error(r.status===409?'Room full or just finished. Try another code.':'Race service unavailable. Please try again.')
  return await r.json()
 }
 async function join(){
+ const el=$('hub'),go=$('go'),status=$('onlineStatus')
+ room=$('room').value.trim().toUpperCase()
+ if(!/^[A-Z0-9]{4,24}$/.test(room)){status.textContent='Generate a code or enter 4–24 letters or numbers.';return false}
+ const controls=Array.from(el.querySelectorAll('button,input,select'))
  try{
-  let u=new URL($('host').value);if(u.protocol!=='https:'||u.username||u.password)throw Error()
-  server=u.href;room=$('room').value.trim().toUpperCase()
-  if(!/^[A-Z0-9]{4,24}$/.test(room))throw Error()
-  player=crypto.randomUUID();$('go').disabled=true
-  let r=await request({room,player,action:'join',hero:avatar})
-  if(!Number.isInteger(r.seed))throw Error()
-  raceSeed=r.seed;localStorage.raceHost=server;return true
- }catch{if($('onlineStatus'))$('onlineStatus').textContent='Check your HTTPS race server and room code. Full rooms expire after 60 seconds.';return false}
- finally{if($('go'))$('go').disabled=false}
+  const u=new URL($('host').value.trim()||defaultRace)
+  if(u.protocol!=='https:'||u.username||u.password)throw Error('Enter a secure HTTPS URL or clear the custom server.')
+  server=u.href
+  const token=crypto.randomUUID()
+  controls.forEach(c=>c.disabled=true);status.textContent='Connecting…'
+  const r=await request({room,player:token,action:'join',hero:avatar})
+  if(!Number.isInteger(r.seed))throw Error('Unexpected race response.')
+  if(!el.open||go!==$('go')){request({action:'leave',player:token,room}).catch(()=>{});return false}
+  player=token;raceSeed=r.seed
+  try{localStorage.raceHost=server===defaultRace?'':server}catch{}
+  return true
+ }catch(err){player='';status.textContent=err.message||'Connection failed.';return false}
+ finally{controls.forEach(c=>c.disabled=false)}
 }
 async function board(){
  try{let r=await request({action:'board'});$('board').textContent=r.map(p=>p.hero+' · F'+p.high+' · '+p.score).join(' / ')||'No finishes yet.'}catch{if($('board'))$('board').textContent='Race service unavailable.'}
 }
+let failures=0,waitStarted=0
 async function syncRace(action='tick'){
  if(action==='tick'&&(busy||clock<nextSync))return
- nextSync=clock+.38;busy=true;let id=serial
+ if(waiting&&clock-waitStarted>120){request({action:'leave',room,player}).catch(()=>{});finish('Room timed out');return}
+ nextSync=clock+(waiting&&!other?1.4:.55);busy=true;let id=serial
  try{
   let r=await request({action,room,player,x:Math.round(x),y:Math.round(y),high,score})
   if(id!==serial||mode!=='live')return
-  other=r.other
+  failures=0;other=r.other
   if(r.result){finish(r.result==='win'?'You win!':'Rival wins');return}
+  if(other&&waiting&&r.countdown>0){message('Ready · '+Math.ceil(r.countdown/1000),999);return}
   if(other&&waiting){waiting=false;message('Race to 50!')}
-  if(!other)message('Waiting for rival…',999)
- }catch{if(id===serial&&mode==='live')finish('Disconnected')}
+  if(!other)message('Room '+room+' · Waiting…',999)
+ }catch{if(id===serial&&mode==='live'){if(++failures>=3)finish('Disconnected');else message('Reconnecting…',2)}}
  finally{busy=false}
 }
 const roster=['Sheepy','Agi','Tasia','Claus','Marty Mouse','Rex','Missy','Maddy','Angel','Tom','Sasa','Annita','Josie','Amber','Little Miss']
@@ -853,7 +893,7 @@ function newRun(n){
  if(adventure()&&n&&n%100===0&&n%500!==0&&!gear.duels?.includes(n))bossStart(n)
  history=[];ghostData=kind==='Sprint'?gear.sprint?.ghost||[]:[];personal=0
  if(kind==='Classic'&&!originFloor)try{const old=JSON.parse(localStorage.flightGhost);if(old){ghostData=old.data;personal=old.score}}catch{}
- if(kind==='Online'){nextSync=0;waiting=true;elapsed=0;message('Waiting for rival…',999)}
+ if(kind==='Online'){waitStarted=clock;failures=0;nextSync=0;waiting=true;elapsed=0;message('Room '+room+' · Waiting…',999)}
 }
 function populate(){
  while(plats.at(-1).y<cam+(H/S)+1250){
@@ -868,7 +908,7 @@ function populate(){
 function finish(result=''){
  if(mode!=='live')return
  raceEnd=result;mode='over';let record=score>best;best=Math.max(best,score)
- if(kind==='Online'&&!result)syncRace('fell')
+ if(kind==='Online'&&!result)request({action:'fell',room,player,x:Math.round(x),y:Math.round(y),high,score}).catch(()=>{})
  endSummary()
  if(kind==='Classic'&&!originFloor&&score>0){
   gear.latest={score,floor:high,hero:avatar}
@@ -882,6 +922,7 @@ function climb(p,q){
  const prev=q.high
  if(p.n<=prev){if(!q.second)combo=0;return}
  q.high=p.n
+ if(kind==='Online'&&q.high>=50)nextSync=0
  if(kind==='Race'&&q.high>=50)raceEnd=q.second?'P2 wins!':'P1 wins!'
  if(kind==='Rescue'&&(lost||partner.down)){
   if(lost){lost=false;x=q.x;y=q.y;ground=p;vx=vy=0}
@@ -956,7 +997,7 @@ function move(q,dt){
  }
 }
 function tick(dt){
- if(kind==='Online'){syncRace();if(waiting)return}
+ if(kind==='Online'){syncRace();if(waiting||high>=50)return}
  if(tickExpansion(dt))return
  elapsed+=dt;updateFX(dt);populate()
  for(const p of plats){
@@ -1044,7 +1085,7 @@ requestAnimationFrame(frame)
 $('sprintBtn').onclick=()=>{kind='Sprint';ui();start(0)}
 $('play').onclick=start;$('pause').onclick=pause
 $('settings').onclick=()=>{if(mode==='live')pause();$('prefs').showModal()}
-for(const id of ['quiet','calm','voice','ghost','lite']){
+for(const id of ['quiet','calm','voice','ghost','lite','localOnlyTalk']){
  try{$(id).checked=localStorage['flight'+id]==='1'}catch{}
  $(id).onchange=()=>{try{localStorage['flight'+id]=$(id).checked?'1':'0'}catch{}}
 }

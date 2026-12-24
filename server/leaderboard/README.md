@@ -5,3 +5,11 @@ The game uses the Worker in this directory with a D1 database bound as DB. Apply
 GET /scores?mode=Classic returns top and recent results. POST to the same route with a JSON body containing name, id (UUID per run), score, floor (floors gained), hero and ms. Duplicate run IDs are ignored. Daily scores reset by UTC submission day. Sprint requires floor 30 and ranks the shortest time. In local multiplayer the nickname represents the team or shared session.
 
 Nicknames and scores are public, unverified and grouped by normalized nickname. No password, GitHub token or player account is required. The server checks score ranges and limits submissions per nickname. These are casual rankings. The client cannot establish identity or prove a run was played honestly. Private mode skips new uploads. Pending public runs retry on reconnect.
+
+## Built-in room and commentary services
+
+Apply 0001_races.sql after the initial schema. The same Worker handles /race and /comment. The default game uses HTTPS with credentials omitted. Only the game origin may post. Players can override either URL in Advanced.
+
+Rooms accept two random client IDs with a shared course seed. Positions are temporary. A match ends at floor 50, a fall, a departure, or a stale opponent. A completed code can be reused after eight seconds. Empty waiting rooms time out and old rows are pruned on new joins. Disconnect detection uses polling, so latency affects close finishes.
+
+Commentary uses the browser language model only when already available. Otherwise /comment returns rule-based reactions. The offline-only setting skips both paths.

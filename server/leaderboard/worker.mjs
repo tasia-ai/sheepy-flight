@@ -5,9 +5,10 @@ const headers={'Access-Control-Allow-Origin':allowed,'Access-Control-Allow-Metho
 const json=(data,status=200)=>Response.json(data,{headers,status})
 export default {async fetch(req,env){
  const url=new URL(req.url)
- if(url.pathname==='/')return Response.redirect(allowed+'/sheepy-flight/?v=17',302)
- if(url.pathname!=='/scores')return json({error:'missing'},404)
+ if(url.pathname==='/')return Response.redirect(allowed+'/sheepy-flight/?v=19',302)
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers})
+ if(['/race','/comment'].includes(url.pathname))return gameService(req,env.DB,url.pathname)
+ if(url.pathname!=='/scores')return json({error:'missing'},404)
  const db=env.DB,now=Date.now(),mode=url.searchParams.get('mode')||'Classic'
  if(!modes.includes(mode))return json({error:'mode'},400)
  if(req.method==='POST'){
@@ -31,3 +32,65 @@ export default {async fetch(req,env){
  const rows=await db.batch([read(order),read('created DESC')])
  return json(rows.map(x=>x.results))
 }}
+
+async function gameService(req,db,path){
+ if(req.method!=='POST'||req.headers.get('Origin')!==allowed)return json({error:'origin'},403)
+ if(Number(req.headers.get('content-length'))>1024)return json({error:'size'},413)
+ let payload
+ try{payload=await req.json()}catch{return json({error:'json'},400)}
+ const {room,player,action,hero,x,y,high,score,event,floor,combo}=payload||{}
+ if(path==='/comment'){
+  if(![floor,score,combo].every(Number.isSafeInteger)||!heroes.includes(hero))return json({error:'invalid'},400)
+  const next=50*(1+Math.floor(floor/50))
+  const lines={
+   idle:'I’m keeping your pizza warm. Mostly.',
+   start:floor?'Back at floor '+floor+'! Next stop, '+next+'.':'Go, '+hero+'! Build speed before you leap.',
+   close:'That was close, '+hero+'! Aim for the middle.',
+   rescue:'Teamwork! Nobody gets left below floor '+floor+'.',
+   pizza:'Pizza jets on! Save me the crust, '+hero+'.',
+   combo:combo+'× already! Keep hopping to hold that streak.',
+   milestone:'Floor '+floor+'! Just '+(next-floor)+' to your next checkpoint.',
+   trick:'Did you see '+hero+' fly? That’s a '+combo+'× combo!',
+   record:'New best! '+score+' points. Pizza party at my place!',
+   fall:floor?'Floor '+floor+'! Next time, let’s get to '+(floor+1)+'.':'Hold jump to bounce. You’ve got this!'
+  }
+  return json({comment:Object.hasOwn(lines,event)?lines[event]:'Up we go!'})
+ }
+ if(action==='board'){
+  const r=await db.prepare("SELECT hero, floor AS high, score FROM runs WHERE mode='Online' ORDER BY score DESC LIMIT 10").all()
+  return json(r.results)
+ }
+ if(typeof room!=='string'||!/^[A-Z0-9]{4,24}$/.test(room)||typeof player!=='string'||!/^[a-f0-9-]{36}$/.test(player))return json({error:'code'},400)
+ const now=Date.now()
+ if(action==='join'){
+  if(!heroes.includes(hero))return json({error:'hero'},400)
+  const pos=JSON.stringify({x:0,y:0,high:0,hero})
+  const seed=crypto.getRandomValues(new Uint32Array(1))[0]>>>1
+  const [, ,out]=await db.batch([
+   db.prepare('DELETE FROM races WHERE (room=? AND (ended<? OR max(seen_a,coalesce(seen_b,0))<?)) OR max(seen_a,coalesce(seen_b,0))<?').bind(room,now-8000,now-60000,now-3600000),
+   db.prepare('INSERT INTO races(room,seed,a,pos_a,seen_a) VALUES(?,?,?,?,?) ON CONFLICT(room) DO UPDATE SET b=excluded.a,pos_b=excluded.pos_a,seen_b=excluded.seen_a,start_at=? WHERE b IS NULL AND a<>excluded.a AND ended IS NULL').bind(room,seed,player,pos,now,now+3600),
+   db.prepare('SELECT seed FROM races WHERE room=? AND (a=? OR b=?) AND ended IS NULL').bind(room,player,player)
+  ])
+  return out.results.length?json(out.results[0]):json({error:'full'},409)
+ }
+ if(!['tick','fell','leave'].includes(action))return json({error:'action'},400)
+ if(action==='leave'||action==='fell'){
+  await db.batch([
+   db.prepare('DELETE FROM races WHERE room=? AND a=? AND b IS NULL').bind(room,player),
+   db.prepare('UPDATE races SET winner=CASE WHEN a=? THEN b ELSE a END,ended=? WHERE room=? AND (a=? OR b=?) AND winner IS NULL').bind(player,now,room,player,player)
+  ])
+  return json({left:true})
+ }
+ if(![x,y,high].every(Number.isSafeInteger)||Math.abs(x)>220||Math.abs(y)>12000||high<0||high>100)return json({error:'position'},400)
+ const pos=JSON.stringify({x,y,high})
+ const row=await db.prepare(`UPDATE races SET
+  pos_a=CASE WHEN a=?1 THEN json_patch(pos_a,?2) ELSE pos_a END,
+  pos_b=CASE WHEN b=?1 THEN json_patch(pos_b,?2) ELSE pos_b END,
+  seen_a=CASE WHEN a=?1 THEN ?3 ELSE seen_a END,
+  seen_b=CASE WHEN b=?1 THEN ?3 ELSE seen_b END,
+  winner=CASE WHEN winner IS NULL AND start_at<=?3 AND (?4>=50 OR (CASE WHEN a=?1 THEN seen_b ELSE seen_a END)<?3-30000) THEN ?1 ELSE winner END
+  WHERE room=?5 AND (a=?1 OR b=?1) RETURNING a,pos_a,pos_b,start_at,winner,ended`).bind(player,pos,now,high,room).first()
+ if(!row)return json({error:'expired'},410)
+ if(row.winner&&!row.ended)await db.prepare('UPDATE races SET ended=? WHERE room=? AND ended IS NULL AND winner=?').bind(now,room,row.winner).run()
+ return json({other:JSON.parse(row.a===player?row.pos_b:row.pos_a),countdown:Math.max(0,row.start_at-now),result:row.winner?row.winner===player?'win':'loss':null})
+}
