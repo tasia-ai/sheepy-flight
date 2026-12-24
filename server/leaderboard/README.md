@@ -21,3 +21,5 @@ Apply 0002_moderation.sql before deploying the Worker. A separate owner-only app
 ## Live events
 
 Apply 0003_events.sql before deploying the worker. GET /events returns server time and unexpired announcements and effects. The game checks every 20 seconds while visible. Owner-only /manage actions publish and stop use a revision per channel to reject stale edits. Keep the panel secret on the server. Messages are public plain text, up to 140 characters. Effects are visual only.
+
+Apply 0005_schedule.sql for scheduling. The admin panel uses Warsaw time and stores UTC milliseconds (created = scheduled start, expires = exclusive end). The server rejects overlapping intervals per channel. GET /events returns active entries plus upcoming entries within 30 seconds for timed playback. No background job is required.

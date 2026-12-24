@@ -1,5 +1,5 @@
-const cacheName='sheepy-flight-v21'
-const core=['./','./game.js?v=21','./extras.js?v=21','./events.js?v=21','./app.webmanifest','./sheepy-192.png','./sheepy-512.png']
+const cacheName='sheepy-flight-v22'
+const core=['./','./game.js?v=22','./extras.js?v=22','./events.js?v=22','./app.webmanifest','./sheepy-192.png','./sheepy-512.png']
 self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(core))))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  for(const key of await caches.keys())if(key.startsWith('sheepy-flight-')&&key!==cacheName)await caches.delete(key)

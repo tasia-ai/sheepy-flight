@@ -7,11 +7,11 @@ export default {async fetch(req,env){
  const url=new URL(req.url)
  if(url.pathname==='/events'&&req.method==='GET'){
   const now=Date.now()
-  const records=await env.DB.prepare('SELECT * FROM live_events WHERE expires>?').bind(now).all()
-  return json({now,events:records.results})
+  const records=await env.DB.prepare('SELECT * FROM live_events WHERE expires>? UNION ALL SELECT * FROM scheduled_events WHERE expires>? AND created<=?').bind(now,now,now+30000).all()
+  return json({now,events:records.results.filter(r=>r.created<=now),upcoming:records.results.filter(r=>r.created>now)})
  }
  if(url.pathname==='/manage')return manage(req,env)
- if(url.pathname==='/')return Response.redirect(allowed+'/sheepy-flight/?v=20',302)
+ if(url.pathname==='/')return Response.redirect(allowed+'/sheepy-flight/?v=22',302)
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers})
  if(['/race','/comment'].includes(url.pathname))return gameService(req,env.DB,url.pathname)
  if(url.pathname!=='/scores')return json({error:'missing'},404)
@@ -106,11 +106,17 @@ async function manage(req,env){
  const secret=env.SHEEPY_ADMIN_SECRET
  if(!secret||secret.length<48||req.headers.get('X-Sheepy-Admin')!==secret||req.method!=='POST')return reply({error:'Forbidden'},403)
  const db=env.DB,now=Date.now()
- const {action,id,room,seed,mode,query,view,page,channel,revision,content,intensity,duration}=await req.json()
- if(action==='publish'||action==='stop'){
+ const {action,id,room,seed,mode,query,view,page,channel,revision,content,intensity,duration,start}=await req.json()
+ if(action==='cancel'||action==='endScheduled'){
+  if(typeof revision!=='string')return reply({error:'Missing revision'},400)
+  const when=action==='cancel'?'created>?':'created<=?'
+  const result=await db.prepare('DELETE FROM scheduled_events WHERE revision=? AND channel=? AND '+when+' AND expires>?').bind(revision,channel,now,now).run()
+  return reply({changed:result.meta.changes})
+ }
+ if(action==='publish'||action==='stop'||action==='schedule'){
   if(!['announcement','season'].includes(channel))return reply({error:'Invalid channel'},400)
   const minutes=Number(duration)
-  if(action==='publish'&&!(channel==='announcement'?[5,15,60,360,1440]:[60,1440,10080,43200]).includes(minutes))return reply({error:'Invalid duration'},400)
+  if(action!=='stop'&&!(channel==='announcement'?[5,15,60,360,1440]:[60,1440,10080,43200]).includes(minutes))return reply({error:'Invalid duration'},400)
   if(action==='stop'){
    if(typeof revision!=='string')return reply({error:'Missing revision'},400)
    const result=await db.prepare('DELETE FROM live_events WHERE channel=? AND revision=?').bind(channel,revision).run()
@@ -118,9 +124,15 @@ async function manage(req,env){
   }
   const value=typeof content==='string'?content.trim().replace(/\s+/gu,' '):''
   if(!value||value.length>140||/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/u.test(value))return reply({error:'Invalid content'},400)
-  if(channel==='season'&&(!['winter','spring','summer','autumn','spooky','festive','christmas'].includes(value)||![1,2,3].includes(intensity)))return reply({error:'Invalid effect'},400)
+  if(channel==='season'&&(!['winter','spring','summer','autumn','spooky','festive','christmas','fireworks'].includes(value)||![1,2,3].includes(intensity)))return reply({error:'Invalid effect'},400)
+  if(action==='schedule'){
+   if(!Number.isSafeInteger(start)||start<=now||start>now+366*86400000)return reply({changed:0,invalidTime:true})
+   const end=start+minutes*60000
+   const result=await db.prepare('INSERT INTO scheduled_events (revision,content,intensity,created,expires,channel) SELECT ?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM scheduled_events WHERE channel=? AND created<? AND expires>?) AND NOT EXISTS (SELECT 1 FROM live_events WHERE channel=? AND expires>?)').bind(crypto.randomUUID(),value,channel==='season'?intensity:0,start,end,channel,channel,end,start,channel,start).run()
+   return reply({changed:result.meta.changes})
+  }
   const args=[crypto.randomUUID(),value,channel==='season'?intensity:0,now,now+minutes*60000,channel]
-  const result=await db.prepare('INSERT INTO live_events (revision,content,intensity,created,expires,channel) VALUES(?,?,?,?,?,?) ON CONFLICT(channel) DO UPDATE SET revision=excluded.revision,content=excluded.content,intensity=excluded.intensity,created=excluded.created,expires=excluded.expires WHERE live_events.revision=? OR live_events.expires<=?').bind(...args,typeof revision==='string'?revision:'',now).run()
+  const result=await db.prepare('INSERT INTO live_events (revision,content,intensity,created,expires,channel) SELECT ?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM scheduled_events WHERE channel=? AND created<? AND expires>?) ON CONFLICT(channel) DO UPDATE SET revision=excluded.revision,content=excluded.content,intensity=excluded.intensity,created=excluded.created,expires=excluded.expires WHERE live_events.revision=? OR live_events.expires<=?').bind(...args,channel,now+minutes*60000,now,typeof revision==='string'?revision:'',now).run()
   return reply({changed:result.meta.changes})
  }
 
@@ -143,7 +155,8 @@ async function manage(req,env){
   db.prepare('SELECT count(*) AS total,count(distinct player) AS players,count(CASE WHEN created>=? THEN 1 END) AS today,(SELECT count(*) FROM hidden_runs) AS hidden FROM runs').bind(now-86400000),
   db.prepare('SELECT room,seed,b IS NOT NULL AS paired,max(seen_a,coalesce(seen_b,0)) AS seen FROM races WHERE winner IS NULL AND ended IS NULL AND max(seen_a,coalesce(seen_b,0))>? ORDER BY seen DESC LIMIT 101').bind(now-60000),
   db.prepare('SELECT r.id,nickname,mode,score,floor,hero,ms,created,h.hidden_at FROM runs r LEFT JOIN hidden_runs h ON h.run_id=r.id WHERE '+scope+" AND (?='' OR mode=?) AND instr(player,?)>0 ORDER BY created DESC,id DESC LIMIT 26 OFFSET ?").bind(filter,filter,search,offset),
-  db.prepare("SELECT * FROM live_events WHERE expires>?").bind(now)
+  db.prepare("SELECT * FROM live_events WHERE expires>?").bind(now),
+  db.prepare("SELECT * FROM scheduled_events WHERE expires>? ORDER BY created").bind(now)
  ])
- return reply({stats:items[0].results[0],rooms:items[1].results,runs:items[2].results,events:items[3].results})
+ return reply({stats:items[0].results[0],rooms:items[1].results,runs:items[2].results,events:items[3].results.concat(items[4].results.filter(e=>e.created<=now).map(e=>({...e,scheduled:true}))),queue:items[4].results.filter(e=>e.created>now)})
 }
